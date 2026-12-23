@@ -19,7 +19,7 @@ import { useSongScore } from '../Practice/ScoreView'
 export const PLAIN = { chords: 'off', pedal: false, voices: false } as const
 export const SHEET = { ink: '#2a1c33', dim: '#9a93a3' }
 const PER = 58                // page pixels for each part of a bar's weight (draw.ts)
-const BRACE = 10              // the brace stands out left of the staff
+const BRACE = 14              // the brace stands out left of the staff
 const EMPTY = { chords: false, pedal: false }
 
 /** The letters to write over the notes when that's what helps */
@@ -31,8 +31,14 @@ export function useSheetHelp(): { fingering: boolean; letters?: (midi: number) =
 }
 export const sheetFont = () => getComputedStyle(document.documentElement).getPropertyValue('--font-ui').trim() || 'sans-serif'
 
-/** Each note's hand on its drawing, for its colour */
-export const markHands = (l: SystemLayout) => { for (const n of l.notes) n.el?.classList.add(`hand-${n.hand}`) }
+/** Each note's hand on its drawing, for its colour; and its finger's number (or its
+ *  letter), as big as they are here, a little clear of the note and the beam */
+export const markHands = (l: SystemLayout) => {
+  for (const n of l.notes) {
+    n.el?.classList.add(`hand-${n.hand}`)
+    n.el?.querySelectorAll('.vf-annotation text').forEach(e => e.setAttribute('dy', n.hand === 'R' ? '-3.5' : '2'))
+  }
+}
 
 const pedalNone = { tieIn: { R: false, L: false }, pedalIn: false, chords: 'off' as const, pedal: false }
 interface BarProps {

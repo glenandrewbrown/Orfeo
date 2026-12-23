@@ -123,10 +123,13 @@ export function rebuildListening(): void {
   emit({ type: 'start', at: now })
 }
 
-/** Play after a pause: a fresh take from where the song is */
+/** Play after a pause: a fresh take from where the song is. Paused while the song
+ *  waited, it's at notes you haven't played yet, a moment before that place:
+ *  they're part of it, and it goes on waiting for them */
 export function freshTake(): void {
   if (!matcher) return
-  const t = useStore.getState().currentTime
+  const w = useWaiting.getState()
+  const t = w.holding && w.at !== null ? w.at : useStore.getState().currentTime
   matcher.restartAt(t)
   useListen.setState({ summary: matcher.summary(), recent: [] })
   emit({ type: 'start', at: t })

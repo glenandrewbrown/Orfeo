@@ -117,6 +117,12 @@ button.simple-key:active, .simple-key.down { box-shadow: inset 0 -2px 0 var(--iv
 .simple-play[aria-disabled=true] { cursor: progress; }
 .simple-round { width: 62px; height: 62px; border-radius: 50%; border: 0; flex-shrink: 0; display: grid; place-items: center; }
 .simple-end { flex: 1; display: flex; justify-content: flex-end; align-items: center; gap: 14px; }
+/* the song waits for you: beside Play, where you look when the music stops */
+.simple-turn { margin-right: auto; display: flex; align-items: center; gap: 14px; white-space: nowrap; font-size: 18px; animation: simple-turn 260ms ease-out; }
+.simple-turn span { display: flex; flex-direction: column; line-height: 1.2; }
+.simple-turn b { font-size: 24px; font-weight: 700; }
+.simple.in-song .simple-turn .simple-btn { min-height: 48px; padding: 0 16px; font-size: 17px; border-radius: 15px; }
+@keyframes simple-turn { from { opacity: 0; transform: translateX(-10px); } }
 
 /* one of a few: what's chosen is filled in */
 .simple-choice { display: flex; gap: 8px; border: 0; margin: 0; padding: 0; }
@@ -250,5 +256,5 @@ button.simple-key:active, .simple-key.down { box-shadow: inset 0 -2px 0 var(--iv
 @media (prefers-reduced-motion: reduce) {
   .simple-spin { animation-duration: 3s; }
   .simple-key { transition: none; }
-  .simple-pkey.wait::after, .simple-stars .won, .simple-rain i { animation: none; }
+  .simple-pkey.wait::after, .simple-stars .won, .simple-rain i, .simple-turn { animation: none; }
 }

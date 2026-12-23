@@ -482,6 +482,7 @@ export function useAudioEngine() {
   const prevTracksRef = useRef<any>(null)
   const prevVolumeRef = useRef<number>(useStore.getState().masterVolume)
   const schedulingRef = useRef(false)
+  const startFromRef = useRef(0)   // where Play was last pressed, for a synth still waking up
   // ── Track audioEngine so we can react to engine switches ────────────────
   const prevAudioEngineRef = useRef<string>(useStore.getState().audioEngine)
 
@@ -568,19 +569,19 @@ export function useAudioEngine() {
       prevTransposeRef.current = state.detectedKey?.transpose ?? 0
       prevTracksRef.current = state.tracks
 
-      if (engineChanged && ps === 'playing') {
-        // Engine just switched TO gm while playback is active — rebuild player
+      if (ps === 'playing' && (engineChanged || pp !== 'playing')) {
+        // Play, or the engine just switched TO gm while playback is active — rebuild
+        // the player once the synth is awake. The song may have been paused again by
+        // then (Pause straight after Play, or the song waiting for your notes at the
+        // very place it starts from): it used to play on by itself, the clock standing still
+        startFromRef.current = state.currentTime
         if (schedulingRef.current) return
         schedulingRef.current = true
         initJZZ()
-          .then(() => buildPlayer(state.currentTime))
-          .catch(console.error)
-          .finally(() => { schedulingRef.current = false })
-      } else if (ps === 'playing' && pp !== 'playing') {
-        if (schedulingRef.current) return
-        schedulingRef.current = true
-        initJZZ()
-          .then(() => buildPlayer(state.currentTime))
+          .then(() => {
+            const now = useStore.getState()
+            if (now.playbackState === 'playing' && now.audioEngine === 'gm') buildPlayer(startFromRef.current)
+          })
           .catch(console.error)
           .finally(() => { schedulingRef.current = false })
       } else if (ps === 'paused' && pp === 'playing') {

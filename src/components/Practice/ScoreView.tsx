@@ -156,6 +156,7 @@ export default function ScoreView({ look }: { look?: ScoreLook } = {}) {
     }
   }, [score, lines, options, size.h, wanted])
   const scale = fit?.scale ?? 1
+  const side = look ? 24 : 6   // on a page with an edge of its own, the brace keeps clear of it
 
   // where the song is: the bar, and the line it's on
   const now = holdAt ?? currentTime
@@ -193,13 +194,13 @@ export default function ScoreView({ look }: { look?: ScoreLook } = {}) {
 
   // the playhead, on the notes as they sound (its own line, found from the clock itself)
   const head = useRef<HTMLDivElement>(null)
-  const place = useRef({ lines, slots, fit, scale })
-  place.current = { lines, slots, fit, scale }
+  const place = useRef({ lines, slots, fit, scale, side })
+  place.current = { lines, slots, fit, scale, side }
   const follow = look?.follow
   useEffect(() => {
     if (!follow || !score) return
     return follow(time => {
-      const el = head.current, { lines, slots, fit, scale } = place.current
+      const el = head.current, { lines, slots, fit, scale, side } = place.current
       if (!el || !fit) return
       const { bars } = score
       let i = 0
@@ -212,7 +213,7 @@ export default function ScoreView({ look }: { look?: ScoreLook } = {}) {
       const next = after ? barAnchors(l.notes.filter(n => n.x >= after.x && n.x <= after.x + after.w), { start: bars[i + 1].start, x: after.x })[0] : { time: bars[i].end, x: bar.x + bar.w }
       const page = fit.lines[j]
       el.style.height = `${(page.lowerTop + 54 - page.upperTop) * scale}px`
-      el.style.transform = `translate(${6 + glide([...barAnchors(inBar, { start: bars[i].start, x: bar.x }), next], time) * scale}px, ${4 + (fit.staffY[k] - 14) * scale}px)`
+      el.style.transform = `translate(${side + glide([...barAnchors(inBar, { start: bars[i].start, x: bar.x }), next], time) * scale}px, ${4 + (fit.staffY[k] - 14) * scale}px)`
     })
   }, [follow, score, layouts])
 
@@ -244,12 +245,12 @@ export default function ScoreView({ look }: { look?: ScoreLook } = {}) {
               const bar = l?.bars.find(b => x >= b.x && x < b.x + b.w)
               if (bar) look.onSeek(score.bars[bar.n - 1].start)
             })}
-            style={{ position: 'absolute', left: 6, right: 6, top: 4 + (fit.staffY[k] - page.upperTop) * scale, height: page.height * scale, transition: 'opacity .25s', opacity: j === null ? 0 : 1 }}>
+            style={{ position: 'absolute', left: side, right: side, top: 4 + (fit.staffY[k] - page.upperTop) * scale, height: page.height * scale, transition: 'opacity .25s', opacity: j === null ? 0 : 1 }}>
             {k === litSlot && lit && (
               <div style={{ position: 'absolute', left: lit.x * scale, width: lit.w * scale, top: (page.upperTop - 14) * scale, height: (page.lowerTop + 54 - page.upperTop) * scale, background: look ? undefined : colours.lit, borderRadius: 4 }} />
             )}
             {j !== null && (
-              <Line score={score} from={lines[j][0]} to={lines[j][1]} width={size.w - 12} scale={scale} first={j === 0} page={page} options={options} look={look}
+              <Line score={score} from={lines[j][0]} to={lines[j][1]} width={size.w - 2 * side} scale={scale} first={j === 0} page={page} options={options} look={look}
                 onLayout={l => { layouts.current.set(j, l); bump(x => x + 1) }} />
             )}
           </div>

@@ -98,6 +98,7 @@ export default function SimplePlay() {
             : playing ? <Pause size={40} fill="currentColor" strokeWidth={0} /> : <Play size={40} fill="currentColor" strokeWidth={0} style={{ marginLeft: 6 }} />}
         </button>
         <div className="simple-end">
+          <YourTurn />
           {song.audio && (recording === null || recording === 'failed') && (
             <button className="simple-round" aria-label={t`Listen to the recording`} title={t`Listen to the recording`} onClick={() => { void openSong(song, 'listen') }}><Headphones size={26} /></button>
           )}
@@ -125,6 +126,25 @@ export default function SimplePlay() {
       <SimpleKeys />
       <SimpleDock />
     </>
+  )
+}
+
+/** The song has been waiting a while: what it waits for, and a way on without it (a
+ *  beginner may not know why the music stopped; and some sound cards look like a piano) */
+function YourTurn() {
+  const at = useWaiting(s => (s.holding ? s.at : null))
+  const [late, setLate] = useState<number | null>(null)
+  useEffect(() => {
+    if (at === null) return
+    const id = setTimeout(() => setLate(at), 1800)
+    return () => clearTimeout(id)
+  }, [at])
+  if (at === null || late !== at) return null
+  return (
+    <div className="simple-turn" role="status">
+      <span><b>{t`Your turn!`}</b>{t`Play the shining keys`}</span>
+      <button className="simple-btn" onClick={() => { usePractice.setState({ waitOn: false }); useStore.setState({ playbackState: 'playing' }) }}>{t`Don't wait`}</button>
+    </div>
   )
 }
 
