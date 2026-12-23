@@ -178,6 +178,7 @@ export default function Keyboard() {
   const showHandLetters = useStore((s) => s.showHandLetters)
   const presentationMode = useStore((s) => s.presentationMode)
   const practicing = usePractice((s) => s.active)   // practice mode draws its own strip
+  const simple = useStore((s) => s.simpleView)       // and so does the simple view
   const playbarVisible = useStore(playbarOn)   // practice mode may decide it for itself
   const shiftHeldRef = useRef(false)
   // ── Tracks whether the primary mouse button is held, enabling glissando drag ──
@@ -669,7 +670,7 @@ export default function Keyboard() {
     <div data-tour="keyboard" style={{ display: 'flex', flexDirection: 'column' }}>
       {/* ── Chord bar — hidden in Presentation Mode; fixed 36px so toggling the
           prompter never shifts the row above it ── */}
-      {!presentationMode && !practicing && <div data-keyboard-header style={{
+      {!presentationMode && !practicing && !simple && <div data-keyboard-header style={{
         height: 36,
         background: 'var(--bg-modal-header)',
         borderTop: '1px solid var(--border)',

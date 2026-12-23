@@ -241,6 +241,10 @@ interface OrfeoStore {
   setNoteEditorEnabled: (v: boolean) => void
   // Settings › Practice › Practice mode (dev mode only until 2.0)
   practiceModeEnabled: boolean
+  // ── The simple view (src/simple/): a shelf of songs and a few big buttons
+  // in place of the whole app, for young beginners. Kept from start to start. ──
+  simpleView: boolean
+  setSimpleView: (on: boolean) => void
   setPracticeModeEnabled: (v: boolean) => void
   practiceSummaryEnabled: boolean          // practice mode: a few words on how it went, after playing
   scoreOptions: ScoreOptions               // practice mode: how the score is written and looks (Settings › Score)
@@ -1064,6 +1068,11 @@ export const useStore = create<OrfeoStore>((set, get) => ({
 
   noteEditorEnabled: true,
   setNoteEditorEnabled: (noteEditorEnabled) => set({ noteEditorEnabled }),
+  simpleView: false,
+  setSimpleView: (simpleView) => {
+    set({ simpleView })
+    window.electronAPI?.setPrefs?.({ simpleView })?.catch?.(() => {})
+  },
   practiceModeEnabled: true,
   setPracticeModeEnabled: (practiceModeEnabled) => set({ practiceModeEnabled }),
   practiceSummaryEnabled: true,

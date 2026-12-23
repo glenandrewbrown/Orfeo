@@ -1,7 +1,7 @@
 import { useStore } from '../store'
 import { outputLatencySec } from '../audio/engine'
 import { CHORD_GRACE_SEC } from '../utils/midiParser'
-import { usePractice } from './practiceMode'
+import { keyboardConnected, usePractice } from './practiceMode'
 import { currentMatcher, onSongJump, useListen, useWaiting } from './listen'
 import { StepWaiter, type Matcher } from './matcher'
 import { reviewing } from './reviewState'
@@ -14,6 +14,8 @@ import { reviewing } from './reviewState'
 
 export function waitingOn(): boolean {
   const p = usePractice.getState()
+  // the simple view opens without a USB keyboard too: nothing could play the notes waited for
+  if (useStore.getState().simpleView && !keyboardConnected()) return false
   return p.active && !reviewing() && (p.way === 'wait' || (p.way === 'practise' && p.waitOn))
 }
 

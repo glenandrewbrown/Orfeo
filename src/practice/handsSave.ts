@@ -44,20 +44,14 @@ export interface CopySave {
   tempoKey?: { bpmRatio: number; transposeSemitones: number; finalKey?: { semitone: number; isMinor: boolean } } | null
 }
 
-/** Saves the copy and opens the saved song. False when it didn't save. */
-export async function saveEditedCopy({ editMidi, piano, changesMusic, approve = false, summary, keepVersion = false, tempoKey = null }: CopySave): Promise<boolean> {
-  const sourcePath = (useStore.getState().midi as any)?._filePath as string | undefined
-  if (!sourcePath) return false
-
-  // The piano saved as two tracks, Left Hand and Right Hand, every note on
-  // its hand's track. The first time this splits a track or turns two parts
-  // into the hands, it's a new version, and Orfeo's hands wait for approval.
-  const reshaped = piano.length > 0 ? reshapePianoToHands(editMidi, piano) : false
+/** Writes the hands and fingering of the copy's notes into it, so they're still
+ *  there when it's read again. `split`: the hands are a fresh guess of Orfeo's */
+export function keepHandsIn(editMidi: Midi, { split, approve = false }: { split: boolean; approve?: boolean }): void {
   let meta: any[] = ((editMidi.header as any).meta ?? []).filter(
     (m: any) => !(typeof m.text === 'string' && m.text.startsWith('ORFEO_HAND_MAP:')) && !isFingerMeta(m.text)
   )
   // a new split is Orfeo's guess again; Approve is what makes it a lesson
-  if (reshaped) { meta = setHandsUnchecked(meta, true); meta = setHandsApproved(meta, false) }
+  if (split) { meta = setHandsUnchecked(meta, true); meta = setHandsApproved(meta, false) }
   if (approve) { meta = setHandsUnchecked(meta, false); meta = setHandsApproved(meta, true) }
   ;(editMidi.header as any).meta = meta
   // the hands, kept in the file: a name for a one-hand track, a map for a
@@ -74,6 +68,18 @@ export async function saveEditedCopy({ editMidi, piano, changesMusic, approve = 
     const fm = fingerMeta((track as any).index, track.notes as any)
     if (fm) (editMidi.header as any).meta.push(fm)
   })
+}
+
+/** Saves the copy and opens the saved song. False when it didn't save. */
+export async function saveEditedCopy({ editMidi, piano, changesMusic, approve = false, summary, keepVersion = false, tempoKey = null }: CopySave): Promise<boolean> {
+  const sourcePath = (useStore.getState().midi as any)?._filePath as string | undefined
+  if (!sourcePath) return false
+
+  // The piano saved as two tracks, Left Hand and Right Hand, every note on
+  // its hand's track. The first time this splits a track or turns two parts
+  // into the hands, it's a new version, and Orfeo's hands wait for approval.
+  const reshaped = piano.length > 0 ? reshapePianoToHands(editMidi, piano) : false
+  keepHandsIn(editMidi, { split: reshaped, approve })
 
   // A song opened with its empty bars skipped is saved with them put back:
   // the switch never changes a song on disk (utils/prepareSong.ts)

@@ -459,7 +459,7 @@ with thanks.
 ---
 
 <!-- npm-packages:start -->
-## MIT — [full text](https://opensource.org/license/mit) (76 packages)
+## MIT — [full text](https://opensource.org/license/mit) (82 packages)
 
 <details>
 <summary>Show license text</summary>
@@ -488,6 +488,7 @@ THE SOFTWARE.
 
 | Package | Repository | Copyright |
 |---|---|---|
+| `@borewit/text-codec@0.2.3` | Borewit/text-codec | Copyright © 2025 Borewit |
 | `@noble/ciphers@1.3.0` | paulmillr/noble-ciphers | Copyright (c) 2022 Paul Miller (https://paulmillr.com) |
 | `@noble/hashes@1.8.0` | paulmillr/noble-hashes | Copyright (c) 2022 Paul Miller (https://paulmillr.com) |
 | `@tonaljs/abc-notation@4.9.1` | — | Copyright (c) 2015 danigb |
@@ -544,8 +545,10 @@ THE SOFTWARE.
 | `linebreak@1.1.0` | devongovett/linebreaker | Copyright (c) 2014-present Devon Govett |
 | `lodash.escaperegexp@4.1.2` | lodash/lodash | John-David Dalton <john.david.dalton@gmail.com> (http://allyoucanleet.com/) |
 | `lodash.isequal@4.5.0` | lodash/lodash | John-David Dalton <john.david.dalton@gmail.com> (http://allyoucanleet.com/) |
+| `media-typer@2.0.0` | jshttp/media-typer | Copyright (c) 2014-2017 Douglas Christopher Wilson |
 | `midi-file@1.2.4` | carter-thaxton/midi-file | Copyright © 2016 Carter Thaxton |
 | `ms@2.1.3` | vercel/ms | Copyright (c) 2020 Vercel, Inc. |
+| `music-metadata@13.6.5` | Borewit/music-metadata | Copyright © 2026 Borewit |
 | `parse-svg-path@0.2.0` | jkroso/parse-svg-path | Copyright (c) 2013 Jake Rosoman <jkroso@gmail.com> |
 | `pdfkit@0.20.2` | foliojs/pdfkit | Copyright (c) 2014 Devon Govett |
 | `pixi-filters@6.1.5` | pixijs/filters | Copyright (c) 2013-2025 Mathew Groves, Chad Engler |
@@ -555,14 +558,17 @@ THE SOFTWARE.
 | `react-dom@19.3.1` | react/react | Copyright (c) Meta Platforms, Inc. and affiliates. |
 | `restructure@3.0.2` | devongovett/restructure | Copyright (c) 2015-present Devon Govett |
 | `scheduler@0.28.0` | react/react | Copyright (c) Meta Platforms, Inc. and affiliates. |
+| `strtok3@10.10.1` | Borewit/strtok3 | Copyright © 2026 Borewit |
 | `supports-color@7.2.0` | chalk/supports-color | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com) |
 | `tiny-inflate@1.0.3` | devongovett/tiny-inflate | Copyright (c) 2015-present Devon Govett |
+| `token-types@6.2.1` | Borewit/token-types | Copyright © 2026 Borewit |
 | `tonal@6.4.3` | tonaljs/tonal | Copyright (c) 2015 danigb |
 | `unicode-properties@1.4.1` | devongovett/unicode-properties | Copyright 2018 |
 | `unicode-trie@2.0.0` | devongovett/unicode-trie | Copyright 2018 |
 | `universalify@2.0.1` | RyanZim/universalify | Copyright (c) 2017, Ryan Zimmerman <opensrc@ryanzim.com> |
 | `vexflow@5.11.0` | vexflow/vexflow | Copyright (c) 2023-2026 VexFlow contributors (see AUTHORS.md) |
 | `wasm-media-encoders@0.7.0` | arseneyr/wasm-media-encoders | Copyright (c) 2020-2024 arseneyr |
+| `win-guid@0.2.1` | Borewit/win-guid | Copyright © 2026 Borewit |
 | `zustand@5.1.0` | pmndrs/zustand | Copyright (c) 2019 Paul Henschel |
 
 ---
@@ -816,6 +822,39 @@ Apache License
 | `spessasynth_core@4.3.22` | spessasus/spessasynth_core | spessasus |
 | `spessasynth_lib@4.3.14` | spessasus/spessasynth_lib | spessasus |
 | `stb-vorbis@0.0.6` | spessasus/stb-vorbis | spessasus |
+
+---
+
+## BSD-3-Clause — [full text](https://opensource.org/license/bsd-3-clause) (1 package)
+
+<details>
+<summary>Show license text</summary>
+
+```
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice,
+   this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES ARE DISCLAIMED. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DAMAGES ARISING IN ANY WAY
+OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH
+DAMAGE.
+```
+
+</details>
+
+| Package | Repository | Copyright |
+|---|---|---|
+| `ieee754@1.2.1` | feross/ieee754 | Copyright 2008 Fair Oaks Labs, Inc. |
 
 ---
 

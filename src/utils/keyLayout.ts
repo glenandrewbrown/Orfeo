@@ -24,6 +24,13 @@ export const STANDARD_SIZES = [61, 73, 88] as const
 export const PORTABLE_SIZES = [25, 37, 49] as const
 export const isPortableSize = (n: number) => n === 25 || n === 37 || n === 49
 
+/** The smallest standard keyboard with all these notes on it */
+export function sizeFor(notes: Iterable<number>): typeof STANDARD_SIZES[number] {
+  let low = Infinity, high = -Infinity
+  for (const n of notes) { if (n < low) low = n; if (n > high) high = n }
+  return STANDARD_SIZES.find(size => PIANO_RANGES[size].min <= low && PIANO_RANGES[size].max >= high) ?? 88
+}
+
 // ── Portable octave buttons ───────────────────────────────────────────────────
 // A portable keyboard's range shifts a whole octave at a time, like the octave
 // buttons on the real thing, and stays on the 88-key piano (A0–C8).

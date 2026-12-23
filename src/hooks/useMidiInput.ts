@@ -352,6 +352,7 @@ function firstConnectionPopup() {
     useMidiSettings.setState({ seenDevices: [...m.seenDevices, ...fresh.map(d => d.key)] })
     _settingsAfterRange = true
   }
+  if (useStore.getState().simpleView) return   // a beginner just plays; the full Orfeo asks later (see below)
   if (askRangeIfNeeded()) return
   if (_settingsAfterRange) { _settingsAfterRange = false; useStore.getState().openSettingsWindow('midi') }
 }
@@ -396,8 +397,8 @@ function askRangeIfNeeded(): boolean {
   return true
 }
 
-// A tour on screen goes first; the pop-up (or Settings) follows when it ends
-const _unsubTour = useStore.subscribe((s, prev) => { if (prev.tourActive && !s.tourActive) firstConnectionPopup() })
+// A tour on screen, or the simple view, goes first; the pop-up (or Settings) follows when it ends
+const _unsubTour = useStore.subscribe((s, prev) => { if ((prev.tourActive && !s.tourActive) || (prev.simpleView && !s.simpleView)) firstConnectionPopup() })
 
 // Settings › MIDI Keyboard: ask this keyboard again
 export function measureKeyboardRange(key: string): void {

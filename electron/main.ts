@@ -20,7 +20,10 @@ import { addReadings, allReadings, forgetReadings, type StoredReadings } from '.
 import { buildHandExportHint, withHandSuffix, nameHandFromSuffix, parseHandMapMeta, handsToRestore, RESTORED_CONFIDENCE, setHandsUnchecked } from '../src/utils/handMetadata'
 import { getGMGroup } from '../src/utils/gmInstruments'
 import { exportsDir, nextFreeName, safeExportBaseName } from './exportName'
-import { scanMidiFolder, listFolderNames } from './libraryScan'
+import { addSongs } from './addSongs'
+import { readSongTags } from './songTags'
+import { AUDIO_EXT, AUDIO_TYPES, NOTES_TYPES } from '../src/utils/songFiles'
+import { scanMidiFolder, scanSongs, listFolderNames } from './libraryScan'
 import { arrangedIn, originalCandidates, originalPlaces } from '../src/practice/arrangedMark'
 import { midiBytes, readMidi } from '../src/utils/midiBytes'
 import { fileFromArgs } from './openWith'
@@ -872,14 +875,7 @@ ipcMain.handle('dialog:openMidi', async () => {
 })
 
 // ── Library folder ─────────────────────────────────────────────────────────
-ipcMain.handle('dialog:openFolder', async () => {
-  const result = await openDialog({
-    // createDirectory: macOS only offers New Folder when asked; Windows always does.
-    // message: a macOS sheet shows no title
-    title: t`Select MIDI Library Folder`, message: t`Select MIDI Library Folder`, defaultPath: loadPrefs().libraryFolder, properties: ['openDirectory', 'createDirectory'],
-  })
-  if (result.canceled || !result.filePaths[0]) return null
-  const folderPath = result.filePaths[0]
+async function adoptLibraryFolder(folderPath: string): Promise<void> {
   savePrefs({ libraryFolder: folderPath })
   // ── Before a library folder exists, ensureDemoFolder() falls back to
   // userData/Demo — so any edits saved while browsing that fallback demo
@@ -896,9 +892,53 @@ ipcMain.handle('dialog:openFolder', async () => {
     try { await copyDemoFilesRecursive(fallbackDemoDir, join(folderPath, 'Demo')) }
     catch (e) { console.error('[Orfeo] fallback Demo migration failed:', e) }
   }
+}
+ipcMain.handle('dialog:openFolder', async () => {
+  const result = await openDialog({
+    // createDirectory: macOS only offers New Folder when asked; Windows always does.
+    // message: a macOS sheet shows no title
+    title: t`Select MIDI Library Folder`, message: t`Select MIDI Library Folder`, defaultPath: loadPrefs().libraryFolder, properties: ['openDirectory', 'createDirectory'],
+  })
+  if (result.canceled || !result.filePaths[0]) return null
+  const folderPath = result.filePaths[0]
+  await adoptLibraryFolder(folderPath)
   return folderPath
 })
 ipcMain.handle('fs:scanMidiFolder', (_e, folderPath: string) => scanMidiFolder(folderPath))
+
+// ── Simple view: songs in, recordings included (src/simple/, electron/addSongs.ts) ──
+ipcMain.handle('songs:pick', async () => {
+  const result = await openDialog({
+    title: t`Add songs`, message: t`Add songs`,
+    defaultPath: loadPrefs().dialogDirs?.songs ?? app.getPath('music'),
+    filters: [
+      { name: t`Songs`, extensions: [...AUDIO_TYPES, ...NOTES_TYPES] },
+    ],
+    // only macOS can pick files and folders in one window; elsewhere a folder is dropped in
+    properties: process.platform === 'darwin' ? ['openFile', 'openDirectory', 'multiSelections'] : ['openFile', 'multiSelections'],
+  })
+  if (result.canceled || !result.filePaths[0]) return []
+  rememberDialogDir('songs', dirname(result.filePaths[0]))
+  return result.filePaths
+})
+ipcMain.handle('songs:add', async (_e, paths: string[]) => {
+  let libraryFolder = loadPrefs().libraryFolder as string | undefined
+  const isNew = !libraryFolder
+  libraryFolder ??= join(app.getPath('music'), 'Orfeo Songs')
+  const list = Array.isArray(paths) ? paths.filter(p => typeof p === 'string' && p) : []
+  const result = await addSongs(list, libraryFolder)
+  if (isNew) await adoptLibraryFolder(libraryFolder)
+  return { ...result, libraryFolder }
+})
+ipcMain.handle('songs:list', (_e, folder: string) => scanSongs(folder))
+ipcMain.handle('songs:recording', async (_e, path: string) => {
+  if (typeof path !== 'string' || !AUDIO_EXT.test(path)) return null
+  try { return await readFile(path) } catch { return null }
+})
+ipcMain.handle('songs:tags', async (_e, path: string) => {
+  if (typeof path !== 'string' || !AUDIO_EXT.test(path)) return null
+  return readSongTags(path)
+})
 
 // ── Lesson versions: the original a version came from, and removing a version.
 // The original: the name a rebuilt version keeps inside (practice/arrangedMark.ts),

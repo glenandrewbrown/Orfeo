@@ -26,6 +26,8 @@ import SettingsWindow from './components/Settings/SettingsWindow'
 import { useUpdateService } from './hooks/useUpdateCheck'
 import { useSoundfontService } from './hooks/useSoundfonts'
 import EmptyState from './components/EmptyState'
+import SimpleView from './components/Simple/SimpleView'
+import { addSongs } from './simple/simpleView'
 import { useStore, libraryRestored } from './store'
 import { keyboardFloats } from './utils/keyLayout'
 import SmallKeyboardSpace from './components/Keyboard/SmallKeyboardSpace'
@@ -92,6 +94,7 @@ export default function App() {
   const keyboardMode = useStore((s) => keyboardFloats(s) ? 'floating' : 'docked')
   const appTheme = useStore((s) => s.appTheme)
   const presentationMode = useStore((s) => s.presentationMode)
+  const simple = useStore((s) => s.simpleView)   // the simple view stands in for everything but the popups
   const practicing = usePractice((s) => s.active)
   const scoreView = usePractice((s) => s.active && s.view === 'score')
   // Split: the score above, the piano roll below it (by the keyboard), half and half
@@ -255,6 +258,7 @@ export default function App() {
 
   const openWithRef = useRef<(filePath: string) => void>(() => {})
   openWithRef.current = (filePath: string) => {
+    if (useStore.getState().simpleView) { void addSongs([filePath]); return }
     if (useStore.getState().openWithAddsToLibrary) { void loadDroppedFilePath(filePath); return }
     stop(); void loadFileIntoPlayer(filePath)
   }
@@ -345,6 +349,9 @@ export default function App() {
   // the app open (user cancelled one of the dialogs).
   useEffect(() => {
     const handler = async () => {
+      // Nothing is ever edited in the simple view, so there's nothing to save
+      if (useStore.getState().simpleView) { window.electronAPI.confirmClose(); return }
+
       // 1. Every change to the song, in one window (the save badge's list)
       if (!(await confirmSongAway(t`Save your changes before Orfeo closes?`, t`Close Without Saving`, t`Save All & Close`))) return
 
@@ -421,6 +428,7 @@ export default function App() {
         if (s.settingsWindowOpen) s.closeSettingsWindow(); else s.openSettingsWindow()
         return
       }
+      if (useStore.getState().simpleView) return   // it has its own few keys (Simple/useSimpleKeys.ts)
       if (isTextEntry(e.target)) return
       // A popup is asking something: the song stays out of it. Space would also press
       // its focused button, and it should take a deliberate click or Enter
@@ -559,6 +567,7 @@ export default function App() {
   return (
     <div className={appTheme === 'warm' ? 'theme-warm' : ''} style={{ width: '100vw', height: '100vh', background: appTheme === 'warm' ? 'var(--bg-warm)' : 'var(--bg-modal-header)', overflow: 'hidden', display: 'flex', flexDirection: 'column', fontFamily: 'var(--font-ui)' }}>
 
+      {simple ? <SimpleView /> : <>
       {/* ── Presentation Mode: TopBar slides in from top on hover ─────────────
           In normal mode TopBar is in-flow; in PM it becomes a fixed overlay. ── */}
       <FirstLessonNotice />
@@ -646,12 +655,13 @@ export default function App() {
       </div>
 
       {keyboardMode === 'floating' && <FloatingKeyboard />}
-      <SettingsWindow />
       <ChordExplorer />
       <ScaleExplorer />
       <LockedChordModal />
       <QueueEndCard replay={replaySong} />
       <Tour />
+      </>}
+      <SettingsWindow />
 
       {/* ── Drop error toast — briefly shown for invalid file types. Click-to-
           dismiss alongside the 2.5s auto-clear timeout — if the user's eyes
@@ -696,7 +706,7 @@ export default function App() {
         </div>
       )}
 
-      <SupportNote />
+      {!simple && <SupportNote />}
       <KeyboardRangePrompt />
 
       {/* ── Mixer Console — floating modal, toggled via Ctrl+Shift+M or Console drawer icon ── */}

@@ -700,5 +700,10 @@
   "Your own": "Label: colours the user picks.",
   "Your version": "A version the player saved, not one Orfeo arranged.",
   "Zoom {{v0}}%": "{{v0}} = zoom level as a number.",
-  "Zoom {{v0}}% (max)": "{{v0}} = zoom level as a number."
+  "Zoom {{v0}}% (max)": "{{v0}} = zoom level as a number.",
+  "\"{{v0}}\" won't open. The file may be damaged: try adding it again.": "{{v0}} = the song's title. Simple view (for young beginners).",
+  "{{v0}} songs added. Add the folder again for {{v1}} more.": "Both are numbers. Shown when a folder holds more songs than Orfeo adds at once.",
+  "Couldn't copy {{v0}}. Check that the file is still there, then add it again.": "{{v0}} = one to three file names.",
+  "Listen to {{v0}}": "{{v0}} = the song's title. Read aloud by screen readers on a song that is only a recording.",
+  "Orfeo can't play {{v0}}. Try an MP3, M4A, WAV or MIDI file.": "{{v0}} = one to three file names."
 }

@@ -220,9 +220,27 @@ export interface TranscriptEntry {
   date: string
 }
 
+// ── Simple view: adding songs, and what a recording says about itself ──
+export interface AddSongsResult {
+  added: string[]      // copied into the Library, by their new path
+  had: string[]        // in the Library already
+  cantUse: string[]    // names of files that aren't songs Orfeo can use
+  failed: string[]     // names of files that couldn't be read or copied
+  left: number         // songs past the most Orfeo adds in one go
+}
+export interface SongTags { title?: string; artist?: string; cover?: { type: string; bytes: Uint8Array } }
+
 declare global {
   interface Window {
     electronAPI: {
+      // Simple view (src/simple/)
+      pickSongs:           () => Promise<string[]>
+      /** copies songs into the Library; with no Library folder yet, one is made in the Music folder */
+      addSongs:            (paths: string[]) => Promise<AddSongsResult & { libraryFolder: string }>
+      /** the Library's songs, recordings included */
+      listSongs:           (folder: string) => Promise<LibraryFile[]>
+      readRecording:       (path: string) => Promise<Uint8Array | null>
+      songTags:            (path: string) => Promise<SongTags | null>
       openMidiFile:        () => Promise<MidiFileResult | null>
       getPrefs:            () => Promise<Record<string, any>>
       setPrefs:            (data: Record<string, any>) => Promise<void>

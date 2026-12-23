@@ -2,6 +2,7 @@ import { useMidiFile } from '../hooks/useMidiFile'
 import { useAppZoomPercent } from '../hooks/useAppZoomPercent'
 import OrfeoMark from './OrfeoMark'
 import FaceTheMusicMark from './FaceTheMusicMark'
+import { enterSimpleView } from '../simple/simpleView'
 import { t } from '../utils/i18n'
 
 // ── Empty state shown when no MIDI file is loaded ────────────────────────────
@@ -64,28 +65,42 @@ export default function EmptyState() {
             {t`Drag any supported file here, or click Open a file to begin.`}
           </span>
 
-          <button
-            onClick={openFile}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 8,
-              marginTop: 10,
-              padding: '8px 20px',
-              borderRadius: 5,
-              border: 'none',
-              background: 'var(--text-amber)',
-              color: 'var(--bg-modal-header)',
-              fontSize: 'var(--text-base)', fontWeight: 600, fontFamily: 'var(--font-ui)',
-              cursor: 'pointer',
-              transition: 'opacity 0.15s',
-            }}
-            onMouseEnter={e => e.currentTarget.style.opacity = '0.85'}
-            onMouseLeave={e => e.currentTarget.style.opacity = '1'}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
-            </svg>
-            {t`Open a file`}
-          </button>
+          <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
+            <button
+              onClick={openFile}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 8,
+                padding: '8px 20px',
+                borderRadius: 5,
+                border: 'none',
+                background: 'var(--text-amber)',
+                color: 'var(--bg-modal-header)',
+                fontSize: 'var(--text-base)', fontWeight: 600, fontFamily: 'var(--font-ui)',
+                cursor: 'pointer',
+                transition: 'opacity 0.15s',
+              }}
+              onMouseEnter={e => e.currentTarget.style.opacity = '0.85'}
+              onMouseLeave={e => e.currentTarget.style.opacity = '1'}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+              </svg>
+              {t`Open a file`}
+            </button>
+            <button
+              onClick={() => { void enterSimpleView() }}
+              title={t`Big pictures, one press to play. For young beginners.`}
+              style={{
+                padding: '7px 16px', borderRadius: 5,
+                border: '1px solid var(--border2)', background: 'none', color: 'var(--text-inactive)',
+                fontSize: 'var(--text-sm)', fontFamily: 'var(--font-ui)', cursor: 'pointer',
+              }}
+              onMouseEnter={e => { e.currentTarget.style.color = 'var(--text-amber)'; e.currentTarget.style.borderColor = 'var(--text-amber)' }}
+              onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-inactive)'; e.currentTarget.style.borderColor = 'var(--border2)' }}
+            >
+              {t`Open the simple view`}
+            </button>
+          </div>
 
           <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-faint)', marginTop: 2 }}>Ctrl+O</span>
         </div>

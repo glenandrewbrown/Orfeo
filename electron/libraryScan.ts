@@ -1,15 +1,19 @@
 import { readdirSync, statSync, realpathSync } from 'fs'
 import { join } from 'path'
 import type { LibraryFile } from '../src/types'
+import { NOTES_EXT, SONG_EXT } from '../src/utils/songFiles'
 
 // ── Library scan — the recursive walk behind the Library folder picker.
 // Follows symlinks: Dirent reports the entry's own type, never its target,
 // so a linked .mid is neither a file nor a directory and would be skipped
 // without the statSync below. Broken links are skipped silently, as
 // unreadable directories are. ─────────────────────────────────────────────
-const LIBRARY_EXT = /\.(mid|midi|kar|musicxml|xml|mxl|gp|gp3|gp4|gp5|gpx|cap)$/i
+export const scanMidiFolder = (folderPath: string): LibraryFile[] => scanFolder(folderPath, NOTES_EXT)
 
-export function scanMidiFolder(folderPath: string): LibraryFile[] {
+/** The same, recordings too (the simple view's song shelf) */
+export const scanSongs = (folderPath: string): LibraryFile[] => scanFolder(folderPath, SONG_EXT)
+
+function scanFolder(folderPath: string, wanted: RegExp): LibraryFile[] {
   // Directories already visited, by real path — a symlinked subfolder that
   // points back at an ancestor (or a symlink cycle) would otherwise recurse
   // forever. It also dedups a directory reached twice (real path and link):
@@ -35,7 +39,7 @@ export function scanMidiFolder(folderPath: string): LibraryFile[] {
         }
         if (isDir) {
           results.push(...scanDir(join(dir, e.name)))
-        } else if (isFile && LIBRARY_EXT.test(e.name)) {
+        } else if (isFile && wanted.test(e.name)) {
           results.push({ name: e.name, path: join(dir, e.name) })
         }
       }

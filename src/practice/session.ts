@@ -112,7 +112,8 @@ function closeTake(why: TakeEnd) {
   })
   if (!worthKeeping(k)) return
   // trying a song as it is: nothing is kept (the hands are only Orfeo's guess)
-  if (usePractice.getState().trial) return
+  // (the simple view's hands are a guess too, and it's somebody else's playing)
+  if (usePractice.getState().trial || s.simpleView) return
   session.takes.push(k)
   useSession.setState({ hasLog: true })
   if (song) void saveSession(song, { ...session, takes: [...session.takes] })
@@ -134,6 +135,7 @@ function stretchEnded() {
   if (useReview.getState().open) return
   // trying a song as it is: the card says what's missing instead of how it went
   if (usePractice.getState().trial) { setTrialCard(true); return }
+  if (useStore.getState().simpleView) return
   if (!session || !useStore.getState().practiceSummaryEnabled) return
   const takes = session.takes.slice(stretchFrom)
   const subject = [...takes].reverse().find(k => k.end === 'loop') ?? takes[takes.length - 1]

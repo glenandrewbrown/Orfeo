@@ -21,7 +21,7 @@ export const LIBRARY_PARTS: LibraryPart[] = ['folder', 'marks', 'playlist', 'tem
 /** The saved keys of each part (practice history is a folder, not keys) */
 export const PART_KEYS: Record<LibraryPart, string[]> = {
   folder: ['libraryFolder', 'hiddenLibraryFiles', 'libraryTrustIndex', 'lyricsIndex'],
-  marks: ['libraryTags', 'songTags', 'pinnedTags', 'libraryFavourites'],
+  marks: ['libraryTags', 'songTags', 'pinnedTags', 'libraryFavourites', 'simplePictures'],
   playlist: ['queuePaths', 'queueIndex'],
   tempos: ['tempoCorrections', 'tempoTrustCache', 'tempoWarningDismissed'],
   practice: ['handsHeard', 'lessonNoticeSeen'],

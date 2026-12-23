@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Palette, ZoomIn, RotateCcw, Sparkles, MessageSquare, Heart, Hand, Signpost, Shrink } from 'lucide-react'
+import { Palette, ZoomIn, RotateCcw, Sparkles, MessageSquare, Heart, Hand, Signpost, Shrink, Shapes } from 'lucide-react'
 import { useStore } from '../../../store'
 import { t } from '../../../utils/i18n'
 import { AppBgBtn, ZoomStepper, GlanceLine, InlineIcon, Switch, SubLabel, useSurface, ButtonRow } from '../controls'
@@ -11,6 +11,7 @@ import { previewSupportNote } from '../../../hooks/useSupportNote'
 import type { SettingDef } from '../types'
 import type { TourId } from '../../../utils/tours'
 import { usePractice } from '../../../practice/practiceMode'
+import { enterSimpleView, leaveSimpleView } from '../../../simple/simpleView'
 
 function ThemeControl() {
   const appTheme = useStore(s => s.appTheme)
@@ -25,7 +26,8 @@ function ThemeControl() {
 // Show a tour again: the Settings window closes first, so the tour can point at the app
 function ToursControl() {
   const songOpen = useStore(s => !!s.midi)
-  const practising = usePractice(s => s.active)
+  const simple = useStore(s => s.simpleView)   // the tours point at the full Orfeo
+  const practising = usePractice(s => s.active) && !simple
   const start = (id: TourId) => {
     const s = useStore.getState()
     s.closeSettingsWindow()
@@ -42,8 +44,8 @@ function ToursControl() {
   )
   return (
     <ButtonRow gap={6}>
-      {btn(t`First launch`, () => start('firstLaunch'))}
-      {btn(t`First song`, () => start('firstSong'), songOpen, songOpen ? undefined : t`Open a song first`)}
+      {btn(t`First launch`, () => start('firstLaunch'), !simple, simple ? t`Turn off the simple view first` : undefined)}
+      {btn(t`First song`, () => start('firstSong'), songOpen && !simple, songOpen && !simple ? undefined : t`Open a song first`)}
       {btn(t`Practice mode`, () => start('practice'), practising, practising ? undefined : t`Open practice mode first`)}
     </ButtonRow>
   )
@@ -183,6 +185,10 @@ export function SupportNotePreview() {
 }
 
 export const APPEARANCE_DEFS: SettingDef[] = [
+  {
+    id: 'simpleView', icon: Shapes, kind: 'switch',
+    Control: () => { const v = useStore(s => s.simpleView); return <Switch value={v} onChange={on => { if (on) void enterSimpleView(); else leaveSimpleView() }} label={t`Simple view`} /> },
+  },
   { id: 'theme', icon: Palette, kind: 'choice', Control: ThemeControl },
   { id: 'handColors', icon: Hand, kind: 'choice', Control: HandColorsControl },
   { id: 'appZoom', icon: ZoomIn, kind: 'inline', Control: AppZoomControl, Glance: AppZoomGlance, glanceQuickOnly: true, Extra: AppZoomCap,

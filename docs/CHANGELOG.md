@@ -5,6 +5,17 @@
      list of 2–4 one-line bullets, then ### New / ### Changed / ### Fixed.
      Newest version at the top. -->
 
+## [Unreleased]
+
+### New
+
+**Simple view**
+- **Orfeo for young beginners.** Your songs become the keys of a piano, each with a picture and its name. Press one to play. Open it from the welcome screen or in Settings › Appearance › *Simple view*; *Grown-ups* at the top takes you back to the full Orfeo.
+- **Add songs.** One button, or drop files and whole folders anywhere on the screen. It takes recordings (MP3, M4A, AAC, WAV, FLAC, OGG, Opus) as well as MIDI, MusicXML and everything else Orfeo opens. Songs are copied into your Library, so the originals can move or go. Without a Library yet, Orfeo makes one called *Orfeo Songs* in your Music folder.
+- **One song, one key.** A recording and its notes with the same name in the same folder share a key. A recording brings its own title and cover if it has them; every other song gets a picture that stays the same from then on.
+- **Playing.** Falling notes or sheet music, left hand, right hand or both, and three speeds (snail, turtle, rabbit). With a piano plugged in the song can wait for your notes. The keys on the screen are as big as the song allows. No USB keyboard is needed, and nothing you play is recorded or scored.
+- **Listening.** A song that is only a recording plays as it is, slower if you like at the same pitch, with the keyboard below to find the tune on.
+
 ## [2.0] — 21. 12. 2026 — Practice mode
 
 **In short**

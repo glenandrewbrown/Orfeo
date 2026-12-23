@@ -28,6 +28,7 @@ feature list see the [README](../README.md).
 - [Hand colours, track colours and Focus](#hand-colours-track-colours-and-focus)
 - [MIDI Note Editor — edit state](#midi-note-editor--edit-state)
 - [Practice mode](#practice-mode)
+- [Simple view](#simple-view)
 - [Lesson arranger and lesson versions](#lesson-arranger-and-lesson-versions)
 - [Score and fingering](#score-and-fingering)
 - [Export to audio](#export-to-audio)
@@ -116,6 +117,7 @@ src/               Renderer process — everything the user sees
   store/            Zustand global store (index.ts) — one OrfeoStore interface
   utils/            Pure functions, no React (chordDetection, chordVocabulary, chordSequenceBuilder, trackChordRole, beatGrid, handAssignment, handModel, midiParser, …)
   practice/         Practice mode and the Lesson arranger: listening, waiting, sessions, history, versions, arranging (small zustand stores beside pure logic)
+  simple/           The simple view for young beginners: its shelf of songs, pictures, which hands to play
   notation/         MIDI → score (score.ts) and drawing it with VexFlow (draw.ts)
   i18n/             English source texts (locales/en.json) and translator hints
   types/            Shared TypeScript interfaces
@@ -831,6 +833,33 @@ A song is a **lesson** when its piano is two tracks, one per hand, and the hands
 carry the approved mark (`ORFEO_HANDS_APPROVED`, `utils/handMetadata.ts`). `currentSongPractice()` reads that state;
 `scanReady.ts` and `sameSong.ts` fill the practice queue with one version of
 each ready song.
+
+---
+
+## Simple view
+
+Orfeo for young beginners (`src/simple/`, `src/components/Simple/`). While
+`simpleView` is on in the store, `App.tsx` renders `<SimpleView/>` instead of the
+top bar, the panels and the piano roll. It has three places (`useSimple.at`): the
+songs, playing one, and listening to one.
+
+- **Playing is practice mode.** `openSong()` loads the song and calls
+  `enterPractice()`; the screen shows a few of its controls. In the simple view
+  `practiceGate()` lets in any song with notes, with or without a USB keyboard,
+  on Orfeo's best guess at the hands (`beginnerHands.ts`), and no takes are
+  recorded. Its choices are saved apart from practice mode's (`simpleChoices`).
+- **A piano on one track** is split into two hand tracks as it's opened
+  (`splitForBeginner.ts`), in memory only. No file is written and nothing is
+  marked as checked.
+- **The shelf** (`shelf.ts`) is worked out from the Library's file names each
+  time: a recording, its notes and Orfeo's versions of them, in one folder under
+  one name, are one song. There is no database, so anything that puts files
+  beside a recording adds to that song.
+- **Adding songs** (`electron/addSongs.ts`) copies files into the Library and
+  never overwrites one. The same file added twice is recognised by name and size.
+- **Pictures** (`pictures.ts`) are given out once per song and kept in the
+  settings (`simplePictures`), so a song can be found again by its picture.
+  A cover inside the recording (`electron/songTags.ts`) is shown instead.
 
 ---
 

@@ -9,6 +9,7 @@ import type { KeyboardSize } from '../types'
 import type { DetectedKey } from '../utils/keyDetection'
 import { NES } from '../utils/noteEditorState'
 import { focusRole } from '../utils/keyboardGroups'
+import { sizeFor } from '../utils/keyLayout'
 import type { SongCheck } from './songCheck'
 import { songCheckOf } from './songCheckOf'
 import { openSongByPath } from '../utils/queueControl'
@@ -16,6 +17,7 @@ import { HAND_ASSIGN_GROUPS } from '../utils/keyboardGroups'
 import { meterFromDrums, type MeterFix } from '../utils/meterCheck'
 import { rememberPracticePlace } from './editRoundTrip'
 import { sameSongSwap } from './handsApart'
+import { beginnerHands } from '../simple/beginnerHands'
 
 // ── Practice mode (Orfeo 2.0) ────────────────────────────────────────────────
 // A stripped-down screen for practising the piano part of a song with a USB
@@ -61,15 +63,24 @@ export const usePractice = create<PracticeUi>(() => ({
 interface Choices { way: PracticeWay; hand: PracticeHand; waitOn: boolean; hearMine: boolean; level: 1 | 2 | 3; view: PracticeView; band: BandPreset }
 const FIRST_CHOICES: Choices = { way: 'practise', hand: 'B', waitOn: false, hearMine: true, level: 1, view: 'roll', band: 'band' }
 let choices: Choices = { ...FIRST_CHOICES }
+// The simple view (src/simple/) is somebody else's: its choices are kept apart, and
+// it starts with the song waiting for you
+let simpleChoices: Choices = { ...FIRST_CHOICES, waitOn: true }
 let choicesLoaded = false
 void window.electronAPI?.getPrefs?.().then((p: any) => {
   const c = p?.practiceChoices
   if (c && typeof c === 'object') choices = { ...FIRST_CHOICES, ...c }
+  if (p?.simpleChoices && typeof p.simpleChoices === 'object') simpleChoices = { ...simpleChoices, ...p.simpleChoices }
   // Wait for me became Play along with Wait on (25. 11., the user: two ways do it all)
   if ((choices.way as string) === 'wait') choices = { ...choices, way: 'practise', hand: 'B', waitOn: true }
   choicesLoaded = true
 }).catch(() => { choicesLoaded = true })
 function rememberChoices(next: Partial<Choices>): void {
+  if (useStore.getState().simpleView) {
+    simpleChoices = { ...simpleChoices, ...next }
+    if (choicesLoaded) window.electronAPI?.setPrefs?.({ simpleChoices })?.catch?.(() => {})
+    return
+  }
   const merged = { ...choices, ...next }
   if (JSON.stringify(merged) === JSON.stringify(choices)) return
   choices = merged
@@ -78,7 +89,7 @@ function rememberChoices(next: Partial<Choices>): void {
 
 /** A song loaded in practice mode: your choices (the first time, the defaults) */
 function applySongDefaults(): void {
-  const c = choices
+  const c = useStore.getState().simpleView ? simpleChoices : choices
   usePractice.setState({ way: c.way, hand: c.hand, waitOn: c.waitOn, hearMine: c.hearMine, level: c.level, view: c.view, ramp: false })
   setBandPreset(c.band)
 }
@@ -132,6 +143,12 @@ export function applyMeterFix(fix: MeterFix): void {
 // hands: each piano track the player practises, and its hand (one or two tracks)
 export function practiceGate(): { ok: true; hands: Record<number, 'L' | 'R'>; onlyHand: 'L' | 'R' | null } | { ok: false; reason: GateReason; passages?: number; pianos?: number } {
   const s = useStore.getState()
+  // The simple view opens any song that has notes, with or without a USB keyboard
+  // (a beginner may be sitting at an acoustic piano), on Orfeo's best guess at the hands
+  if (s.simpleView) {
+    const part = s.midi && beginnerHands(currentSongPractice()!, trialHands(), s.tracks, s.midi.tracks)
+    return part ? { ok: true, ...part } : { ok: false, reason: s.midi ? 'no-piano' : 'no-song' }
+  }
   if (!s.practiceModeEnabled) return { ok: false, reason: 'off' }
   if (!keyboardConnected()) return { ok: false, reason: 'no-keyboard' }
   if (!s.midi) return { ok: false, reason: 'no-song' }
@@ -165,6 +182,17 @@ export function canEnterPractice(): { ok: true } | { ok: false; reason: GateReas
   return { ok: false, reason: !g.ok && g.reason !== 'no-song' ? g.reason : 'no-queue' }
 }
 
+// Practice mode shows all 88 keys: the song's notes and your keyboard's land where
+// they belong, whatever its size. The simple view shows the fewest your part fits
+// on, so the keys are as big as can be for a young beginner.
+let keysShown: KeyboardSize = 88
+function showKeys(hands: Record<number, unknown>): void {
+  const s = useStore.getState()
+  keysShown = !s.simpleView ? 88
+    : sizeFor((s.midi?.tracks ?? []).filter(tr => tr.index in hands).flatMap(tr => tr.notes.map(n => n.midi)))
+  useStore.setState({ keyboardSize: keysShown, keyboardOctave: 0 })
+}
+
 export function enterPractice(trying = false): boolean {
   if (!trying && !canEnterPractice().ok) return false
   const gate = practiceGate()
@@ -183,9 +211,7 @@ export function enterPractice(trying = false): boolean {
   s.setMidiEditorOpen(false)
   if (s.presentationMode) s.setPresentationMode(false)
   if (s.keyboardMode !== 'docked') s.setKeyboardMode('docked')
-  // practice mode shows all 88 keys: the song's notes and your keyboard's land
-  // where they belong, whatever its size
-  useStore.setState({ keyboardSize: 88, keyboardOctave: 0 })
+  showKeys(gate.ok ? gate.hands : {})
   if (gate.ok) {
     useStore.getState().setPracticeTracks(true, gate.hands)
     usePractice.setState({ active: true, onlyHand: gate.onlyHand, songReady: true, notReady: null, trial: false, trialCard: false })
@@ -410,7 +436,7 @@ useStore.subscribe((s, prev) => {
       carriedSpeed = null
       useStore.getState().setPracticeTracks(true, gate.hands)
       usePractice.setState({ onlyHand: gate.onlyHand, songReady: true, notReady: null, trial: false, trialCard: false })
-      useStore.setState({ keyboardSize: 88, keyboardOctave: 0 })
+      showKeys(gate.hands)
       setSpeedPercent(v.speed)
       applySound()
     } else {
@@ -425,7 +451,7 @@ useStore.subscribe((s, prev) => {
   if (gate.ok) {
     useStore.getState().setPracticeTracks(true, gate.hands)
     usePractice.setState({ onlyHand: gate.onlyHand, songReady: true, notReady: null, trial: false, trialCard: false })
-    useStore.setState({ keyboardSize: 88, keyboardOctave: 0 })
+    showKeys(gate.hands)
     applySongDefaults()
     applySound()
   } else {
@@ -434,11 +460,11 @@ useStore.subscribe((s, prev) => {
     if (wanted) startTrial()
   }
 })
-// always 88 keys in practice mode, whatever plugs in (Orfeo sizes the on-screen
-// keyboard to a new USB keyboard outside practice mode)
+// the same keys all through practice mode, whatever plugs in (Orfeo sizes the
+// on-screen keyboard to a new USB keyboard outside practice mode)
 useStore.subscribe((s, prev) => {
   if (usePractice.getState().active && (s.keyboardSize !== prev.keyboardSize || s.keyboardOctave !== prev.keyboardOctave)
-    && (s.keyboardSize !== 88 || s.keyboardOctave !== 0)) useStore.setState({ keyboardSize: 88, keyboardOctave: 0 })
+    && (s.keyboardSize !== keysShown || s.keyboardOctave !== 0)) useStore.setState({ keyboardSize: keysShown, keyboardOctave: 0 })
 })
 useMidiSettings.subscribe((m, prev) => {
   if (m.devices === prev.devices || !usePractice.getState().active) return

@@ -2,7 +2,7 @@ import { isBlackKey } from './midiParser'
 import {
   PIANO_RANGES, buildKeyLayoutRatios, buildKeyLayoutView, viewOfRange, whitesBelow,
   rangeOf, octaveLimits, clampOctave, foldIntoRange, isPortableSize,
-  keyboardFloats, portableFloatWidth, rollView, FLOAT_MAX_W,
+  keyboardFloats, portableFloatWidth, rollView, FLOAT_MAX_W, sizeFor,
 } from './keyLayout'
 import { fitKeyboard } from './keyboardRange'
 import { keyHeightFor, labelScaleFor } from './keyView'
@@ -42,6 +42,11 @@ export function runKeyLayoutTest(): number {
   }
   const nested = [25, 37, 49, 61, 73, 88].every((n, i, all) => i === 0 || (PIANO_RANGES[all[i - 1]].min >= PIANO_RANGES[n].min && PIANO_RANGES[all[i - 1]].max <= PIANO_RANGES[n].max))
   check(nested, 'each size sits inside the next')
+
+  // the smallest standard keyboard a song's notes fit on
+  check(sizeFor([48, 72]) === 61 && sizeFor([36, 96]) === 61, 'a song from C2 to C7 fits on 61 keys')
+  check(sizeFor([35, 60]) === 73 && sizeFor([21, 60]) === 88, 'lower notes need 73, then 88')
+  check(sizeFor([]) === 61 && sizeFor([10, 120]) === 88, 'no notes at all: 61; notes no piano has: 88')
   check(isPortableSize(25) && isPortableSize(49) && !isPortableSize(61), 'portable sizes are 25, 37, 49')
 
   // white keys counted from note 0

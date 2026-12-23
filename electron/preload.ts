@@ -33,6 +33,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   i18nDownload:       (code: string) => ipcRenderer.invoke('i18n:download', code),
   i18nRememberReady:  (codes: string[]) => ipcRenderer.invoke('i18n:remember-ready', codes),
   i18nDev:            (overrides: unknown) => ipcRenderer.invoke('i18n:dev', overrides),
+  // Simple view
+  pickSongs:          () => ipcRenderer.invoke('songs:pick'),
+  addSongs:           (paths: string[]) => ipcRenderer.invoke('songs:add', paths),
+  listSongs:          (folder: string) => ipcRenderer.invoke('songs:list', folder),
+  readRecording:      (path: string) => ipcRenderer.invoke('songs:recording', path),
+  songTags:           (path: string) => ipcRenderer.invoke('songs:tags', path),
   // Library
   openFolder:         () => ipcRenderer.invoke('dialog:openFolder'),
   scanMidiFolder:     (path: string) => ipcRenderer.invoke('fs:scanMidiFolder', path),
