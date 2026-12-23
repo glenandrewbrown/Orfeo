@@ -857,6 +857,23 @@ songs, playing one, and listening to one.
   beside a recording adds to that song.
 - **Adding songs** (`electron/addSongs.ts`) copies files into the Library and
   never overwrites one. The same file added twice is recognised by name and size.
+- **One clock.** The sheet, the falling notes and the keys all draw from
+  `songNow()` (`songClock.ts`): the place in the song you're hearing, or the notes
+  the song waits for. `SheetStrip` slides one line of music under a fixed mark and
+  draws only the bars in view; `ScoreView` takes a `look` for the whole page.
+- **Levels** (`levels.ts`) are made in memory as a song opens, with the Lesson
+  arranger underneath. Notes are left out or moved by octaves, never in time, so
+  each level fits the recording.
+- **Hand places** (`handPositions.ts`): five keys next to each other, one finger on
+  each, with as few moves through the song as can be. Music too busy for that gets
+  its places from the suggested fingering instead.
+- **The real recording** (`src/audio/recording.ts`) follows the song's clock and
+  corrects itself when the two drift apart. `recording.worklet.ts` plays all stems
+  of a song from one position, so they can't drift from each other, and slows
+  them down at the same pitch. While one plays, the song's MIDI band is silent.
+  How the files are found: [PREPARED-SONGS.md](PREPARED-SONGS.md).
+- **Colours** (`songColour.ts`): the frame is the strongest colour of the song's
+  picture, darkened or lightened until its text reads well.
 - **Pictures** (`pictures.ts`) are given out once per song and kept in the
   settings (`simplePictures`), so a song can be found again by its picture.
   A cover inside the recording (`electron/songTags.ts`) is shown instead.

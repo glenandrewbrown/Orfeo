@@ -90,6 +90,12 @@ export class Matcher {
     return out
   }
 
+  /** The song waits for these after all: a screen that stood still for a moment let
+   *  it run on, and they were counted as missed before the waiting began */
+  reopen(idx: number[]): void {
+    for (const i of idx) if (this.state[i] === 'missed') { this.state[i] = 'pending'; this.nextMiss = Math.min(this.nextMiss, i) }
+  }
+
   /** Playing from `time` (a seek, the loop going round): a fresh take from
    *  there. What lies before isn't part of it; everything after is to play */
   restartAt(time: number): void {
@@ -158,6 +164,7 @@ export class StepWaiter {
   /** The song has reached `clock`: the step to wait at, or null to play on */
   check(clock: number): { time: number; notes: number[] } | null {
     while (this.cur < this.steps.length && this.steps[this.cur].time + this.grace <= clock) {
+      if (!this.done(this.cur)) this.m.reopen(this.steps[this.cur].idx)
       if (!this.done(this.cur)) return { time: this.steps[this.cur].time, notes: this.steps[this.cur].idx.map(i => this.m.expected[i].midi) }
       this.cur++
     }

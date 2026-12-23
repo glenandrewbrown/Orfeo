@@ -95,6 +95,18 @@ export function runMatcherTest(): number {
     w.reset(0); m.restartAt(0)
     check(w.check(1.2)?.time === 1, 'from the top again: waits at the chord again')
   }
+  // a screen that stood still for a moment: the notes went by as missed before the
+  // waiting began, and they must still be playable, or the song waits for good
+  {
+    const m = new Matcher([E(60, 1), E(64, 1), E(62, 2)], W)
+    const w = new StepWaiter(m, 0.1, 0.03)
+    m.advance(1.6)
+    check(m.summary().missed === 2, 'ran on past the chord: missed')
+    check(w.check(1.6)?.time === 1, 'it still waits at the chord')
+    check(m.summary().missed === 0 && m.summary().pending === 3, 'and the chord is to be played again')
+    m.play({ midi: 60, time: 1 }); m.play({ midi: 64, time: 1 })
+    check(w.check(1.6) === null, 'played: goes on')
+  }
 
   console.log(`${pass} passed, ${fail} failed`)
   console.groupEnd()

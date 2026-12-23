@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { useStore } from '../store'
 import { outputLatencySec } from './engine'
+import { simAvailable } from '../utils/midiSimulator'
 import { PART_SCALE, type Part } from './stemPlayer'
 import type { FromPlayer, ToPlayer } from './recording.worklet'
 import type { StemRole, SyncPoint } from '../simple/songParts'
@@ -150,13 +151,14 @@ function keepUp({ at, notes }: FromPlayer): void {
   if (++putRight >= 2) start()
 }
 
-/** For the tests: how far the recording is from the notes, in seconds */
+/** For trying it out (Dev Tools): how far the recording is from the notes, in seconds */
 export const recordingOffBy = (): Promise<number | null> => new Promise(done => {
   if (!node || useRecording.getState().state !== 'ready') { done(null); return }
   const once = ({ data }: MessageEvent<FromPlayer>) => { node!.port.removeEventListener('message', once); done(data.notes - wantedAt(data.at)) }
   node.port.addEventListener('message', once)
   setTimeout(() => { node!.port.removeEventListener('message', once); done(null) }, 1000)
 })
+if (simAvailable) (window as any).__orfeoRecordingOff = recordingOffBy
 
 useStore.subscribe((s, prev) => {
   if (s.masterVolume !== prev.masterVolume && volume) volume.gain.setTargetAtTime(s.masterVolume * LOUDNESS, ctx!.currentTime, 0.02)

@@ -2,7 +2,7 @@ import { isBlackKey } from './midiParser'
 import {
   PIANO_RANGES, buildKeyLayoutRatios, buildKeyLayoutView, viewOfRange, whitesBelow,
   rangeOf, octaveLimits, clampOctave, foldIntoRange, isPortableSize,
-  keyboardFloats, portableFloatWidth, rollView, FLOAT_MAX_W, sizeFor,
+  keyboardFloats, portableFloatWidth, rollView, FLOAT_MAX_W, sizeFor, fitKeys,
 } from './keyLayout'
 import { fitKeyboard } from './keyboardRange'
 import { keyHeightFor, labelScaleFor } from './keyView'
@@ -110,6 +110,15 @@ export function runKeyLayoutTest(): number {
   check(Math.abs(r25.view.v0 + r25.view.vw / 2 - (v25.v0 + v25.vw / 2)) < 1e-9, '…centred on them')
   const low = rollView(viewOfRange(rangeOf(25, -2).min, rangeOf(25, -2).max), rangeOf(25, -2).min, rangeOf(25, -2).max)
   check(low.view.v0 >= whitesBelow(21) && low.lo >= 21, 'a low 25-key roll stays on the piano')
+
+  // the simple view's keys: as few as the song needs, and all its notes on them
+  const covers = (notes: number[]) => { const f = fitKeys(notes), r = rangeOf(f.size, f.octave); return r.min <= Math.min(...notes) && r.max >= Math.max(...notes) }
+  check(fitKeys([60, 67]).size === 37 && covers([60, 67]), 'a small tune: 37 keys')
+  check(fitKeys([48, 52, 84]).size === 37 && covers([48, 52, 84]), 'three octaves: still 37')
+  check(fitKeys([36, 84]).size === 49 && covers([36, 84]), 'four octaves from a C: 49')
+  check(fitKeys([21, 108]).size === 88 && covers([22, 107]), 'the whole piano: 88')
+  check(covers([21, 30]) && covers([100, 108]), 'at either end of the piano too')
+  check(fitKeys([]).size === 49, 'no notes: 49')
 
   console.log(`keyLayout: ${pass} passed, ${fail} failed`)
   console.groupEnd()

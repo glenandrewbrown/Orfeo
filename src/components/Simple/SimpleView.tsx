@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { addSongs, readShelf, useSimple } from '../../simple/simpleView'
 import { t } from '../../utils/i18n'
+import type { ShelfSong } from '../../simple/shelf'
 import SongShelf from './SongShelf'
+import { useSongColour } from './SongPicture'
 import SimplePlay from './SimplePlay'
 import SimpleListen from './SimpleListen'
 import { useSimpleKeys } from './useSimpleKeys'
@@ -24,9 +26,10 @@ export default function SimpleView() {
     return () => window.removeEventListener('focus', back)
   }, [])
 
+  const paint = usePaint(song)
   const files = (e: React.DragEvent) => e.dataTransfer.types.includes('Files')
   return (
-    <div ref={root} className="simple"
+    <div ref={root} className={`simple${at === 'songs' ? '' : ' in-song'}`} style={at !== 'songs' && song ? paint : undefined}
       // a button pressed with the mouse doesn't keep the focus: Space is play and stop again
       onMouseDown={e => { if ((e.target as Element).closest('button')) e.preventDefault() }}
       onDragOver={e => { if (files(e)) { e.preventDefault(); setOver(true) } }}
@@ -43,6 +46,12 @@ export default function SimpleView() {
       {said && <div className="simple-said" role="status" onClick={() => useSimple.setState({ said: null })}>{said}</div>}
     </div>
   )
+}
+
+/** The open song's colours, for simple.css */
+function usePaint(song: ShelfSong | null): React.CSSProperties {
+  const c = useSongColour(song)
+  return { '--song': c.back, '--song-ink': c.ink, '--song-edge': c.edge, '--stage': c.stage } as React.CSSProperties
 }
 
 /** The songs: nothing to play with Space, but Ctrl+O adds songs here too */

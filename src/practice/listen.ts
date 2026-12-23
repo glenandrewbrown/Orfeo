@@ -33,7 +33,12 @@ export function heardSongTime(perf: number = performance.now()): number {
   const s = useStore.getState()
   const r = ratio()
   const clock = s.playbackState === 'playing' ? anchorTime + Math.max(0, perf - anchorPerf) / 1000 * r : s.currentTime
-  return clock - outputLatencySec() * r
+  const heard = clock - outputLatencySec() * r
+  // Waiting, you're at the notes it waits for. The clock alone could say otherwise,
+  // when the screen stood still as the waiting began or the sound comes later than
+  // it did (headphones put on), and a right key would never count
+  const w = useWaiting.getState()
+  return w.holding && w.at !== null ? Math.max(w.at, Math.min(w.at + win / 2, heard)) : heard
 }
 
 // ── What you're meant to play right now: your hand(s) of the piano ───────────

@@ -60,8 +60,11 @@ useStore.subscribe((s, prev) => {
 // each key you press: is the step you're waited for complete?
 useListen.subscribe(() => {
   if (!useWaiting.getState().holding) return
-  const w = current()
-  if (!w || !w.check(useStore.getState().currentTime)) endHold(true)
+  const step = current()?.check(useStore.getState().currentTime)
+  if (!step) { endHold(true); return }
+  // the next step went by too (notes close together, or a screen that stood still
+  // for a moment): it's the one you're waited for now, so it's the one shown
+  if (step.time !== useWaiting.getState().at) useWaiting.setState({ at: step.time })
 })
 
 onSongJump(t => { useWaiting.setState({ holding: false, at: null }); current()?.reset(t) })

@@ -1,4 +1,4 @@
-import { Renderer, Stave, StaveNote, GhostNote, Voice, Formatter, Accidental, StaveConnector, Beam, StaveTie, Dot, Tuplet, PedalMarking, Stem, Annotation, type Note } from 'vexflow/bravura'
+import { Renderer, Stave, StaveNote, GhostNote, Voice, Formatter, Accidental, StaveConnector, Beam, StaveTie, Dot, Tuplet, PedalMarking, Stem, Annotation, Barline, type Note } from 'vexflow/bravura'
 import type { Score, ScoreBar, ScoreEvent } from './score'
 import { keySpecOf, spell, SUGGESTED_FINGER } from './score'
 
@@ -33,6 +33,16 @@ function clefFor(bars: ScoreBar[], hand: 'L' | 'R'): 'treble' | 'bass' {
   if (hand === 'R') return mid < 55 ? 'bass' : 'treble'
   return mid > 64 ? 'treble' : 'bass'
 }
+/** Both clefs for these bars: a line keeps its own, music drawn bar by bar has the same ones throughout */
+export const clefsFor = (bars: ScoreBar[]) => ({ R: clefFor(bars, 'R'), L: clefFor(bars, 'L') })
+export type Clefs = ReturnType<typeof clefsFor>
+/** The room the clef and the key take at the start of a line */
+export const lineStart = (fifths: number) => 58 + Math.abs(fifths) * 10
+export const TIME_ROOM = 26
+/** How much of a line's width a bar asks for: more for more notes */
+export const barWeight = (b: ScoreBar) => Math.max(1, b.R.length, b.L.length, b.R2?.length ?? 0, b.L2?.length ?? 0) ** 0.6 + 1.2
+/** The empty room left and right of what drawSystem draws */
+export const MARGIN = { left: 8, right: 4 }
 const keysOf = (bars: ScoreBar[], hand: 'L' | 'R') => bars.flatMap(b => [...b[hand], ...(b[hand === 'R' ? 'R2' : 'L2'] ?? [])].flatMap(e => e.keys ?? []))
 
 // a note's step on the staff (C4 = 35), and each clef's top and bottom lines
@@ -143,6 +153,9 @@ export function drawSystem(el: HTMLDivElement, bars: ScoreBar[], opts: {
   chords: 'off' | 'main' | 'all'; pedal: boolean; fingering?: boolean
   ink: string; dim: string; chordInk: string; font: string
   textScale?: number   // how much smaller the page is shown: chord names stay readable
+  clefs?: Clefs        // the clefs to write in; without: the ones that suit these bars
+  start?: boolean      // false: no clef, key or brace first (a bar in the middle of the music)
+  letters?: (midi: number) => string   // each note's name where its finger would be
 }): SystemLayout {
   el.innerHTML = ''
   const { page } = opts
@@ -151,15 +164,15 @@ export function drawSystem(el: HTMLDivElement, bars: ScoreBar[], opts: {
   const ctx = renderer.getContext()
   ctx.setFillStyle(opts.ink); ctx.setStrokeStyle(opts.ink)
   const keySpec = keySpecOf(opts.fifths)
-  const clefs = { R: clefFor(bars, 'R'), L: clefFor(bars, 'L') }
-  const left = 8, right = 4
+  const clefs = opts.clefs ?? clefsFor(bars)
+  const { left, right } = MARGIN, starts = opts.start !== false
   const usable = opts.width - left - right
   const hands = ['R', 'L'] as const
 
   // the first bar carries the clef and key: allow for it, then share out the rest
-  const startExtra = 58 + Math.abs(opts.fifths) * 10
-  const timeExtra = (i: number) => (opts.showTime(bars[i], i) ? 26 : 0)
-  const weights = bars.map(b => Math.max(1, b.R.length, b.L.length, b.R2?.length ?? 0, b.L2?.length ?? 0) ** 0.6 + 1.2)
+  const startExtra = starts ? lineStart(opts.fifths) : 0
+  const timeExtra = (i: number) => (opts.showTime(bars[i], i) ? TIME_ROOM : 0)
+  const weights = bars.map(barWeight)
   const fixed = startExtra + bars.reduce((a, _, i) => a + timeExtra(i), 0)
   const per = (usable - fixed) / weights.reduce((a, b) => a + b, 0)
   const layout: SystemLayout = { height: page.height, bars: [], notes: [] }
@@ -172,12 +185,13 @@ export function drawSystem(el: HTMLDivElement, bars: ScoreBar[], opts: {
     const w = weights[i] * per + (i === 0 ? startExtra : 0) + timeExtra(i)
     const staves = { R: new Stave(x, page.upperTop - ABOVE_STAFF, w), L: new Stave(x, page.lowerTop - ABOVE_STAFF, w) }
     for (const h of hands) {
-      if (i === 0) staves[h].addClef(clefs[h]).addKeySignature(keySpec)
+      if (!starts) staves[h].setBegBarType(Barline.type.NONE)   // the bar before has drawn it
+      if (i === 0 && starts) staves[h].addClef(clefs[h]).addKeySignature(keySpec)
       if (opts.showTime(bar, i)) staves[h].addTimeSignature(`${bar.num}/${bar.den}`)
     }
     const startX = Math.max(...hands.map(h => staves[h].getNoteStartX()))
     for (const h of hands) { staves[h].setNoteStartX(startX); staves[h].setContext(ctx).draw() }
-    if (i === 0) {
+    if (i === 0 && starts) {
       new StaveConnector(staves.R, staves.L).setType('brace').setContext(ctx).draw()
       new StaveConnector(staves.R, staves.L).setType('singleLeft').setContext(ctx).draw()
     }
@@ -204,8 +218,12 @@ export function drawSystem(el: HTMLDivElement, bars: ScoreBar[], opts: {
           // (21. 12., the user: stacked one above another they took so much room
           // that the whole score shrank). The player's own in bold; a chord
           // only Orfeo suggested, lighter, grey and in italics
-          if (opts.fingering !== false && ev.fingers && !ev.ghost) {
-            const size = fingerSize(opts.textScale ?? 1)
+          const size = fingerSize(opts.textScale ?? 1)
+          if (opts.letters && ev.keys && !ev.ghost) {
+            const mark = new Annotation(ev.keys.map(opts.letters).join(' ')).setVerticalJustification(hand === 'R' ? Annotation.VerticalJustify.TOP : Annotation.VerticalJustify.BOTTOM)
+            mark.setFont(opts.font, size, 'bold')
+            ;(note as StaveNote).addModifier(mark, 0)
+          } else if (opts.fingering !== false && ev.fingers && !ev.ghost) {
             const fs = ev.fingers.filter(Boolean) as number[]
             if (fs.length) {
               const suggested = fs.every(f => f > SUGGESTED_FINGER)

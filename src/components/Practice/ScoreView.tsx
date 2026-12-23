@@ -6,6 +6,7 @@ import { useWaiting } from '../../practice/listen'
 import { usePractice } from '../../practice/practiceMode'
 import { buildScore, onTheGrid, fifthsOf, SUGGESTED_FINGER, type Score, type ScoreNote } from '../../notation/score'
 import { shownFinger, useFingerHints } from '../../practice/fingerHints'
+import { barAnchors, glide } from '../../simple/glide'
 import { drawSystem, fitPage, type PageLayout, type SystemLayout } from '../../notation/draw'
 import type { ScoreOptions } from '../../notation/scoreOptions'
 
@@ -26,12 +27,13 @@ import type { ScoreOptions } from '../../notation/scoreOptions'
 const PAGE = { paper: '#e8e7e4', ink: '#13131c', dim: '#7c7c86', muted: '#5c5c66', chord: '#13131c', now: '#e8a027', lit: 'rgba(232,160,39,0.24)' }
 
 /** The practised song as a score (both hands, the chords above), and how it's written */
-export function useSongScore(): { score: Score | null; tight: number; simple: boolean; options: ScoreOptions } {
+export function useSongScore(written?: Partial<ScoreOptions>): { score: Score | null; tight: number; simple: boolean; options: ScoreOptions } {
   const midi = useStore(s => s.midi)
   const tracks = useStore(s => s.tracks)
   const key = useStore(s => s.detectedKey)
   const chords = useStore(s => s.chordSequence)
-  const options = useStore(s => s.scoreOptions)
+  const chosen = useStore(s => s.scoreOptions)
+  const options = useMemo(() => (written ? { ...chosen, ...written } : chosen), [chosen, written])
   const hints = useFingerHints(s => s.v)          // suggested fingering worked out again
   const hintsOn = useStore(s => s.fingerHints)
   return useMemo(() => {
@@ -72,6 +74,21 @@ export function useSongScore(): { score: Score | null; tight: number; simple: bo
   }, [midi, tracks, key, chords, options, hints, hintsOn])
 }
 
+/** The page dressed for somewhere else (the simple view): its own paper and ink, how
+ *  it's written, a playhead that glides along the notes, and bars to press */
+export interface ScoreLook {
+  written: Partial<ScoreOptions>
+  colours: { paper: string; ink: string; dim: string }
+  /** how wide a bar should be, and the most lines on the page */
+  barRoom: number
+  lines: (height: number) => number
+  letters?: (midi: number) => string
+  /** the song's place, once a frame */
+  follow: (draw: (time: number) => void) => () => void
+  onSeek: (time: number) => void
+  onDrawn?: (l: SystemLayout) => void
+}
+
 /** Is the pedal down when bar `i` starts? */
 function pedalDownAt(score: Score, i: number): boolean {
   let down = false
@@ -80,8 +97,8 @@ function pedalDownAt(score: Score, i: number): boolean {
 }
 
 /** One line of the page: drawn once per line of bars, then only lit up */
-function Line({ score, from, to, width, scale, first, page, options, onLayout }: {
-  score: Score; from: number; to: number; width: number; scale: number; first: boolean; page: PageLayout; options: ScoreOptions; onLayout: (l: SystemLayout) => void
+function Line({ score, from, to, width, scale, first, page, options, look, onLayout }: {
+  score: Score; from: number; to: number; width: number; scale: number; first: boolean; page: PageLayout; options: ScoreOptions; look?: ScoreLook; onLayout: (l: SystemLayout) => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -89,26 +106,24 @@ function Line({ score, from, to, width, scale, first, page, options, onLayout }:
     const bars = score.bars.slice(from, to)
     const prev = score.bars[from - 1]
     const lastOf = (h: 'R' | 'L') => prev?.[h][prev[h].length - 1]
-    const colours = PAGE
+    const colours = { ...PAGE, ...look?.colours }
     try {
       const l = drawSystem(ref.current, bars, {
         width: width / scale, fifths: score.keyFifths, pedalIn: pedalDownAt(score, from), page,
-        chords: options.chords, pedal: options.pedal, fingering: options.fingering, textScale: scale,
+        chords: options.chords, pedal: options.pedal, fingering: options.fingering, letters: look?.letters, textScale: scale,
         showTime: (b, i) => (first && i === 0) || (i === 0 ? !!prev && (prev.num !== b.num || prev.den !== b.den) : bars[i - 1].num !== b.num || bars[i - 1].den !== b.den),
         tieIn: { R: !!lastOf('R')?.tie, L: !!lastOf('L')?.tie },
         ink: colours.ink, dim: colours.dim, chordInk: colours.chord, font: getComputedStyle(document.documentElement).getPropertyValue('--font-ui').trim() || 'sans-serif',
       })
+      look?.onDrawn?.(l)
       onLayout(l)
     } catch (e) { console.error('[score] could not draw bars', from + 1, '–', to, e) }
-  }, [score, from, to, width, scale, first, page, options])
+  }, [score, from, to, width, scale, first, page, options, look])
   return <div ref={ref} style={{ width: width / scale, transform: `scale(${scale})`, transformOrigin: '0 0', height: page.height }} />
 }
 
-export default function ScoreView() {
-  const simpleView = useStore(s => s.simpleView)   // the page alone, without its settings
-  const { score, simple, options } = useSongScore()
-  // three lines on a page of its own, two in Split (half the height)
-  const wanted = usePractice(s => s.view === 'split') ? 2 : 3
+export default function ScoreView({ look }: { look?: ScoreLook } = {}) {
+  const { score, simple, options } = useSongScore(look?.written)
   const currentTime = useStore(s => s.currentTime)
   const holdAt = useWaiting(s => (s.holding ? s.at : null))
   const box = useRef<HTMLDivElement>(null)
@@ -119,9 +134,12 @@ export default function ScoreView() {
     ro.observe(box.current)
     return () => ro.disconnect()
   }, [!score])   // the page is there once the song is
+  // three lines on a page of its own, two in Split (half the height)
+  const split = usePractice(s => s.view === 'split')
+  const wanted = look ? look.lines(size.h) : split ? 2 : 3
 
   // lines of bars that fit the width, all given the same room
-  const perLine = Math.max(2, Math.min(6, Math.floor(size.w / 250)))
+  const perLine = Math.max(2, Math.min(6, Math.floor(size.w / (look?.barRoom ?? 250))))
   const lines = useMemo(() => {
     if (!score) return [] as [number, number][]
     const out: [number, number][] = []
@@ -173,16 +191,41 @@ export default function ScoreView() {
     }
   })
 
+  // the playhead, on the notes as they sound (its own line, found from the clock itself)
+  const head = useRef<HTMLDivElement>(null)
+  const place = useRef({ lines, slots, fit, scale })
+  place.current = { lines, slots, fit, scale }
+  const follow = look?.follow
+  useEffect(() => {
+    if (!follow || !score) return
+    return follow(time => {
+      const el = head.current, { lines, slots, fit, scale } = place.current
+      if (!el || !fit) return
+      const { bars } = score
+      let i = 0
+      while (i + 1 < bars.length && bars[i + 1].start <= time + 1e-4) i++
+      const j = lines.findIndex(([a, b]) => i >= a && i < b), k = slots.indexOf(j), l = layouts.current.get(j)
+      const bar = l?.bars[i - (lines[j]?.[0] ?? 0)]
+      el.style.opacity = l && bar && k >= 0 ? '1' : '0'
+      if (!l || !bar || k < 0) return
+      const inBar = l.notes.filter(n => n.x >= bar.x && n.x <= bar.x + bar.w), after = l.bars[i - lines[j][0] + 1]
+      const next = after ? barAnchors(l.notes.filter(n => n.x >= after.x && n.x <= after.x + after.w), { start: bars[i + 1].start, x: after.x })[0] : { time: bars[i].end, x: bar.x + bar.w }
+      const page = fit.lines[j]
+      el.style.height = `${(page.lowerTop + 54 - page.upperTop) * scale}px`
+      el.style.transform = `translate(${6 + glide([...barAnchors(inBar, { start: bars[i].start, x: bar.x }), next], time) * scale}px, ${4 + (fit.staffY[k] - 14) * scale}px)`
+    })
+  }, [follow, score, layouts])
+
   if (!score) return null
-  const colours = PAGE
+  const colours = { ...PAGE, ...look?.colours }
   const lit = layouts.current.get(cur)?.bars.find(b => b.n === barIdx + 1)
   const litSlot = slots.indexOf(cur)
   const note: CSSProperties = { fontSize: 12, color: PAGE.muted, fontFamily: 'var(--font-ui)', minWidth: 0 }
 
   return (
-    <div style={{ position: 'absolute', inset: 0, background: PAGE.paper, display: 'flex', flexDirection: 'column', zIndex: 5 }}>
-      <style>{`.score-sheet svg text { fill: ${colours.ink}; } .score-now path, .score-now rect, .score-now text { fill: ${colours.now} !important; stroke: ${colours.now} !important; }`}</style>
-      {!simpleView && <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '6px 14px', minHeight: 30, boxSizing: 'border-box', flexWrap: 'wrap' }}>
+    <div style={{ position: 'absolute', inset: 0, background: colours.paper, display: 'flex', flexDirection: 'column', zIndex: 5 }}>
+      {!look && <style>{`.score-sheet svg text { fill: ${colours.ink}; } .score-now path, .score-now rect, .score-now text { fill: ${colours.now} !important; stroke: ${colours.now} !important; }`}</style>}
+      {!look && <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '6px 14px', minHeight: 30, boxSizing: 'border-box', flexWrap: 'wrap' }}>
         <button onClick={() => useStore.getState().openSettingsWindow('practice', 'score')}
           style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 11, fontWeight: 600, color: PAGE.ink, fontFamily: 'var(--font-ui)' }}>
           <Settings2 size={13} color={PAGE.now} /> {t`Score settings`}
@@ -190,16 +233,23 @@ export default function ScoreView() {
         {score.swing && <span style={{ ...note, color: PAGE.ink }}>{t`Swing: the eighths are written straight and played long-short.`}</span>}
         {simple && <span style={note}>{t`Many notes here fall between the sixteenths (played in by hand), so the timing is rounded to eighths to read clearly: the score won't match every note exactly.`}</span>}
       </div>}
-      <div ref={box} className="score-sheet" data-score-sheet style={{ flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden', borderTop: `1px solid ${PAGE.dim}55` }}>
+      <div ref={box} className="score-sheet" data-score-sheet style={{ flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden', borderTop: look ? undefined : `1px solid ${PAGE.dim}55` }}>
+        {look && <div ref={head} className="score-head" style={{ position: 'absolute', left: 0, top: 0, opacity: 0 }} />}
         {fit && slots.map((j, k) => {
           const page = fit.lines[j ?? 0]
           return (
-          <div key={k} data-score-line={j ?? ''} style={{ position: 'absolute', left: 6, right: 6, top: 4 + (fit.staffY[k] - page.upperTop) * scale, height: page.height * scale, transition: 'opacity .25s', opacity: j === null ? 0 : 1 }}>
+          <div key={k} data-score-line={j ?? ''}
+            onClick={look && (e => {
+              const l = j === null ? undefined : layouts.current.get(j), x = (e.clientX - e.currentTarget.getBoundingClientRect().left) / scale
+              const bar = l?.bars.find(b => x >= b.x && x < b.x + b.w)
+              if (bar) look.onSeek(score.bars[bar.n - 1].start)
+            })}
+            style={{ position: 'absolute', left: 6, right: 6, top: 4 + (fit.staffY[k] - page.upperTop) * scale, height: page.height * scale, transition: 'opacity .25s', opacity: j === null ? 0 : 1 }}>
             {k === litSlot && lit && (
-              <div style={{ position: 'absolute', left: lit.x * scale, width: lit.w * scale, top: (page.upperTop - 14) * scale, height: (page.lowerTop + 54 - page.upperTop) * scale, background: colours.lit, borderRadius: 4 }} />
+              <div style={{ position: 'absolute', left: lit.x * scale, width: lit.w * scale, top: (page.upperTop - 14) * scale, height: (page.lowerTop + 54 - page.upperTop) * scale, background: look ? undefined : colours.lit, borderRadius: 4 }} />
             )}
             {j !== null && (
-              <Line score={score} from={lines[j][0]} to={lines[j][1]} width={size.w - 12} scale={scale} first={j === 0} page={page} options={options}
+              <Line score={score} from={lines[j][0]} to={lines[j][1]} width={size.w - 12} scale={scale} first={j === 0} page={page} options={options} look={look}
                 onLayout={l => { layouts.current.set(j, l); bump(x => x + 1) }} />
             )}
           </div>

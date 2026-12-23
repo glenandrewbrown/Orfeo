@@ -4,9 +4,9 @@ import { useStore } from '../../store'
 import { audioMime } from '../../utils/songFiles'
 import { backToSongs, openSong, useSimple } from '../../simple/simpleView'
 import { t } from '../../utils/i18n'
-import Keyboard from '../Keyboard/Keyboard'
 import SongPicture, { useTold } from './SongPicture'
 import SongBar from './SongBar'
+import SimpleKeys from './SimpleKeys'
 import SpeedChoice from './SpeedChoice'
 import { useSimpleKeys } from './useSimpleKeys'
 
@@ -93,7 +93,7 @@ export default function SimpleListen() {
             onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => { setPlaying(false); go(0) }} />
         )}
       </div>
-      <Keyboard />
+      <SimpleKeys />
     </>
   )
 }

@@ -13,8 +13,17 @@
 - **Orfeo for young beginners.** Your songs become the keys of a piano, each with a picture and its name. Press one to play. Open it from the welcome screen or in Settings › Appearance › *Simple view*; *Grown-ups* at the top takes you back to the full Orfeo.
 - **Add songs.** One button, or drop files and whole folders anywhere on the screen. It takes recordings (MP3, M4A, AAC, WAV, FLAC, OGG, Opus) as well as MIDI, MusicXML and everything else Orfeo opens. Songs are copied into your Library, so the originals can move or go. Without a Library yet, Orfeo makes one called *Orfeo Songs* in your Music folder.
 - **One song, one key.** A recording and its notes with the same name in the same folder share a key. A recording brings its own title and cover if it has them; every other song gets a picture that stays the same from then on.
-- **Playing.** Falling notes or sheet music, left hand, right hand or both, and three speeds (snail, turtle, rabbit). With a piano plugged in the song can wait for your notes. The keys on the screen are as big as the song allows. No USB keyboard is needed, and nothing you play is recorded or scored.
+- **Play along to the real recording.** A song that has been [prepared](PREPARED-SONGS.md) plays its own recording while you play, in time with the notes at every speed. The singer, the band and the piano each have a switch: turn the piano off and be the pianist yourself. If the music and the notes are a little apart, one button moves the music sooner or later, and Orfeo remembers it for that song.
+- **Sheet music and falling notes together.** The sheet music runs along above the falling notes, both at the same place in the song all the time; or have either one alone. Press a bar to go there. The left hand is blue and the right hand red on the sheet, the notes and the keys.
+- **Easier versions of every song.** *Just the tune* is one note at a time for the right hand, *Easy* adds single low notes for the left, *All the notes* is the piano as written. The band and the recording play on as before.
+- **Where your hands go.** The keys show which finger goes where, and where the hand moves next before it has to. Notes can have finger numbers, letters or nothing on them.
+- **Playing.** Left hand, right hand or both, and three speeds (snail, turtle, rabbit). With a piano plugged in the song can wait for your notes, and there are stars at the end. The keys on the screen are as big as the song allows. No USB keyboard is needed, and nothing you play is recorded or scored.
+- **In the song's own colour.** While a song is open, the screen takes the colour of its picture.
 - **Listening.** A song that is only a recording plays as it is, slower if you like at the same pitch, with the keyboard below to find the tune on.
+
+### Fixed
+
+- **Wait stopped for good at notes close together.** When the song had run past two of your notes before it stopped, playing the first left it waiting for the second without showing it, or a right key no longer counted. It now shows and takes each one in turn.
 
 ## [2.0] — 21. 12. 2026 — Practice mode
 

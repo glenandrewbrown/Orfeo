@@ -37,7 +37,15 @@
 .simple-btn.quiet { background: none; color: var(--text-dim); font-weight: 500; font-size: 16px; padding: 0 14px; }
 .simple-btn.quiet:hover:not(:disabled) { background: var(--bg-panel); color: var(--text-primary); }
 
-/* ── The songs: a keyboard ── */
+/* ── The songs: a keyboard ──
+   The same toy piano as while playing, in a colour of its own: sun yellow */
+.simple:not(.in-song) { background: #ffc642; color: var(--key-ink); }
+.simple:not(.in-song) button:focus-visible { outline-color: var(--key-ink); }
+.simple-head .simple-btn { background: #ffffff; color: var(--key-ink); box-shadow: 0 4px 0 #c98a12; border-radius: 18px; }
+.simple-head .simple-btn:hover:not(:disabled) { background: #fff4d9; }
+.simple-head .simple-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #c98a12; }
+.simple-head .simple-btn.quiet { background: none; box-shadow: none; color: inherit; }
+.simple-head .simple-btn.quiet:hover:not(:disabled) { background: #f0b22c; color: inherit; }
 .simple-head {
   display: flex; align-items: center; gap: 12px; flex-shrink: 0;
   padding: 4px 28px 20px;
@@ -63,8 +71,8 @@
 button.simple-key:hover { background: linear-gradient(#e6e3da, #ffffff 26px); }
 /* pressed (or opening): the key goes down */
 button.simple-key:active, .simple-key.down { box-shadow: inset 0 -2px 0 var(--ivory-edge); padding-top: 102px; padding-bottom: 20px; }
-.simple button.simple-key:focus-visible { outline: 5px solid var(--text-amber); outline-offset: -5px; }
-.simple-key.empty { background: linear-gradient(#a5a39d, #b9b7b0 26px); box-shadow: inset 0 -9px 0 #95938c; min-height: 290px; }
+.simple button.simple-key:focus-visible { outline: 5px solid #2b62d9; outline-offset: -5px; }
+.simple-key.empty { min-height: 290px; }
 .simple-key-title {
   width: 100%; min-height: 2.3em; font-size: 20px; font-weight: 600; line-height: 1.15; text-align: center; text-wrap: balance;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
@@ -73,51 +81,143 @@ button.simple-key:active, .simple-key.down { box-shadow: inset 0 -2px 0 var(--iv
 /* ── A song's picture ── */
 .simple-pic { position: relative; flex-shrink: 0; display: grid; place-items: center; border-radius: 14px; }
 .simple-pic img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
-.simple-pic.fresh { outline: 5px solid var(--text-amber); outline-offset: 4px; }
+.simple-pic.fresh { outline: 6px solid #ffb71c; outline-offset: 4px; }
 .simple-badge {
   position: absolute; right: -8px; bottom: -8px; width: 42px; height: 42px; border-radius: 50%;
   display: grid; place-items: center; background: var(--key-ink); color: var(--ivory); border: 3px solid var(--ivory);
 }
 
-/* ── Playing and listening ── */
-.simple-bar { display: flex; align-items: center; gap: 16px; flex-shrink: 0; padding: 0 20px 12px; }
+/* ── Playing and listening ──
+   A toy piano in the song's own colour: the frame, its white buttons and the felt
+   over the keys. Only the music itself is on white. */
+.simple.in-song {
+  --hand-rh: #d9482f;
+  --hand-lh: #2b62d9;
+  --button: #ffffff;
+  --button-ink: #2a1c33;
+  background: var(--song); color: var(--song-ink);
+}
+.simple.in-song button:focus-visible, .simple.in-song .simple-song-bar:focus-visible { outline-color: var(--song-ink); }
+.simple.in-song .simple-btn, .simple.in-song .simple-round, .simple-play, .simple-tool, .simple.in-song .simple-opt {
+  background: var(--button); color: var(--button-ink);
+  box-shadow: 0 4px 0 var(--song-edge);
+  transition: transform 70ms ease-out, box-shadow 70ms ease-out;
+}
+.simple.in-song :is(.simple-btn, .simple-round, .simple-play, .simple-tool, .simple-opt):active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--song-edge); }
+.simple.in-song :is(.simple-btn, .simple-round, .simple-play):hover:not(:disabled) { background: var(--stage); }
+.simple.in-song .simple-btn { border-radius: 18px; }
+.simple.in-song .simple-btn.quiet { background: none; box-shadow: none; color: inherit; }
+
+.simple-bar { display: flex; align-items: center; gap: 18px; flex-shrink: 0; padding: 0 20px 14px; }
 .simple-now { display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1; }
-.simple-now strong { font-size: 24px; font-weight: 600; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.simple-play {
-  width: 72px; height: 72px; border-radius: 50%; border: 0; flex-shrink: 0; display: grid; place-items: center;
-  background: var(--text-amber); color: var(--text-near-black);
-}
-.simple-play:hover:not(:disabled) { background: #f4b745; }
-.simple-round { width: 56px; height: 56px; border-radius: 50%; border: 0; flex-shrink: 0; display: grid; place-items: center; background: var(--bg-panel2); color: var(--text-primary); }
-.simple-round:hover:not(:disabled) { background: #3b3b41; }
-.simple-end { flex: 1; display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
+.simple-now .simple-btn { min-height: 60px; padding: 0 22px; border-radius: 18px; font-size: 21px; }
+.simple-now strong { font-size: 32px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.simple-now .simple-pic, .simple-listen .simple-pic { box-shadow: 0 0 0 3px var(--button), 0 4px 0 3px var(--song-edge); }
+.simple-play { width: 92px; height: 92px; border-radius: 50%; border: 0; flex-shrink: 0; display: grid; place-items: center; }
+.simple-play[aria-disabled=true] { cursor: progress; }
+.simple-round { width: 62px; height: 62px; border-radius: 50%; border: 0; flex-shrink: 0; display: grid; place-items: center; }
+.simple-end { flex: 1; display: flex; justify-content: flex-end; align-items: center; gap: 14px; }
 
-.simple-tools { display: flex; align-items: center; justify-content: center; gap: 36px; flex-shrink: 0; padding: 10px 20px; background: var(--bg-modal-header); }
-.simple-choice { display: flex; gap: 4px; padding: 4px; border-radius: 20px; background: var(--bg-panel); border: 0; margin: 0; }
+/* one of a few: what's chosen is filled in */
+.simple-choice { display: flex; gap: 8px; border: 0; margin: 0; padding: 0; }
 .simple-opt {
-  min-width: 76px; height: 60px; padding: 0 12px; border: 0; border-radius: 16px; background: none; color: var(--text-dim);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 14px; font-weight: 600;
+  min-width: 120px; min-height: 96px; padding: 8px 14px; border: 0; border-radius: 16px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 18px; font-weight: 600; white-space: nowrap;
 }
-.simple-opt:not(.on):hover:not(:disabled) { color: var(--text-primary); }
-.simple-opt.on { background: var(--ivory); color: var(--key-ink); }
-.simple-opt.wide { flex-direction: row; gap: 9px; font-size: 16px; height: 48px; }
+.simple.in-song .simple-opt.on { background: var(--button-ink); color: #ffffff; }
+.simple-opt.wide { flex-direction: row; gap: 9px; min-width: 0; min-height: 60px; font-size: 20px; }
 
+.simple-where { padding: 0 20px 10px; flex-shrink: 0; }
 .simple-song-bar { position: relative; height: 24px; flex-shrink: 0; cursor: pointer; touch-action: none; }
-.simple-song-bar i { position: absolute; left: 0; right: 0; top: 8px; height: 8px; border-radius: 4px; background: var(--bg-panel2); }
-.simple-song-bar i + i { background: var(--text-amber); right: auto; }
-.simple-song-bar b { position: absolute; top: 1px; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; background: var(--ivory); }
-.simple-song-bar:focus-visible { outline: 3px solid var(--text-amber); outline-offset: 2px; border-radius: 6px; }
+.simple-song-bar i { position: absolute; left: 0; right: 0; top: 7px; height: 10px; border-radius: 5px; background: var(--song-edge); }
+.simple-song-bar i + i { background: var(--button); right: auto; }
+.simple-song-bar b { position: absolute; top: 0; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; background: var(--button); box-shadow: 0 2px 0 var(--song-edge); }
+.simple-song-bar:focus-visible { outline: 3px solid; outline-offset: 2px; border-radius: 6px; }
 
-.simple-listen { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 56px; padding: 0 48px 16px; }
-.simple-listen-side { width: min(620px, 50vw); display: flex; flex-direction: column; gap: 22px; }
-.simple-listen h1 { margin: 0; font-size: 40px; line-height: 1.08; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere;
+/* the music: sheet over falling notes over the keys, one instrument */
+.simple-stage { flex: 1; min-height: 0; margin: 0 14px; position: relative; display: flex; flex-direction: column; border-radius: 18px 18px 0 0; overflow: hidden; background: var(--stage); }
+.simple-fall { flex: 1; min-height: 0; position: relative; }
+.simple-falling { position: absolute; inset: 0; width: 100%; height: 100%; display: block; font-family: var(--font-ui); }
+.simple-sheet { position: relative; flex-shrink: 0; height: clamp(150px, 44%, 290px); overflow: hidden; background: #ffffff; cursor: pointer; border-bottom: 4px solid var(--song); }
+.simple-page { flex: 1; min-height: 0; position: relative; cursor: pointer; }
+.simple-clefs { position: absolute; left: 0; top: 0; bottom: 0; overflow: hidden; background: #ffffff; box-shadow: 10px 0 12px -4px #ffffff; }
+.simple-mark, .score-head { width: 34px; border-radius: 17px; background: #fbdfa9; }
+.simple-mark { position: absolute; top: 8px; bottom: 8px; }
+.score-head { margin-left: -17px; }
+/* each hand in its own colour, as on the falling notes and the keys */
+.simple-stage svg text { fill: #2a1c33; }
+.simple-stage .hand-R :is(.vf-notehead path, .vf-notehead text, .vf-annotation text, .vf-annotation path) { fill: var(--hand-rh); stroke: var(--hand-rh); }
+.simple-stage .hand-L :is(.vf-notehead path, .vf-notehead text, .vf-annotation text, .vf-annotation path) { fill: var(--hand-lh); stroke: var(--hand-lh); }
+
+.simple-piano { position: relative; flex-shrink: 0; margin: 0 14px; border-top: 7px solid var(--felt); background: var(--ebony); overflow: hidden; border-radius: 0 0 12px 12px; touch-action: none; user-select: none; }
+.simple-pkey {
+  position: absolute; top: 0; bottom: 0; border-right: 2px solid #8e8b84; background: linear-gradient(#dcd9d0, #ffffff 18px); box-shadow: inset 0 -8px 0 #d3d0c7; border-radius: 0 0 8px 8px;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 38px; box-sizing: border-box; cursor: pointer;
+}
+.simple-pkey.black { z-index: 1; bottom: 38%; border: 0; border-radius: 0 0 6px 6px; background: linear-gradient(#2b2832, var(--ebony) 80%, #3b3745 81%, #26232c); box-shadow: 0 4px 5px rgba(20, 16, 28, 0.35); padding-bottom: 14px; }
+.simple-pkey i { position: absolute; bottom: 16px; font-style: normal; font-weight: 600; font-size: 18px; line-height: 1; color: #6d6876; }
+.simple-pkey.on { background: linear-gradient(var(--lit), var(--lit)); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22); padding-bottom: 34px; }
+.simple-pkey.black.on { padding-bottom: 12px; }
+.simple-pkey.on i { bottom: 12px; color: #ffffff; }
+.simple-pkey.wait::after { content: ''; position: absolute; inset: 3px 3px 6px; border: 5px solid var(--lit); border-radius: 6px; animation: simple-wait 760ms ease-in-out infinite alternate; }
+@keyframes simple-wait { from { opacity: 1; } to { opacity: 0.25; } }
+.simple-finger { aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; color: #ffffff; font-weight: 700; line-height: 1; border: 2px solid transparent; box-sizing: border-box; }
+.simple-finger.R { background: var(--hand-rh); }
+.simple-finger.L { background: var(--hand-lh); }
+.simple-pkey.on .simple-finger { border-color: #ffffff; }
+/* where the hand goes next */
+.simple-finger.soon { background: #ffffff; border-style: dashed; border-width: 3px; }
+.simple-finger.soon.R { color: var(--hand-rh); border-color: var(--hand-rh); }
+.simple-finger.soon.L { color: var(--hand-lh); border-color: var(--hand-lh); }
+
+/* under the keys: how you play, and what you hear */
+.simple-dock { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 14px 20px 20px; }
+.simple-tools { display: flex; align-items: center; gap: 10px; }
+.simple-tray { position: relative; }
+.simple-tool { min-height: 68px; padding: 0 20px; border: 0; border-radius: 18px; display: inline-flex; align-items: center; justify-content: center; gap: 11px; font-size: 20px; font-weight: 600; white-space: nowrap; }
+.simple-tool:hover:not(:disabled, .open) { background: var(--stage); }
+.simple-tool.small { width: 68px; padding: 0; }
+.simple-tool.open { background: var(--button-ink); color: #ffffff; }
+/* a switch that's off is a lamp that's out */
+.simple-tool.switch:not(.on), .simple-tool.switch:not(.on):hover { background: var(--song-edge); color: var(--song-ink); box-shadow: none; }
+.simple button.simple-tool.switch:disabled { opacity: 0.6; }
+.simple-tray-card {
+  position: absolute; left: 0; bottom: calc(100% + 14px); z-index: 55; padding: 18px; border-radius: 22px; background: var(--stage); color: var(--button-ink);
+  box-shadow: 0 0 0 4px var(--song-edge), 0 14px 34px rgba(20, 12, 28, 0.4); display: flex; flex-direction: column; gap: 12px;
+}
+.simple-tools:last-child .simple-tray-card { left: auto; right: 0; }
+.simple-tray-card h3 { margin: 0; font-size: 20px; font-weight: 700; }
+.simple-tray-card .simple-choice + h3 { margin-top: 8px; }
+.simple-note { width: 34px; height: 30px; border-radius: 10px; background: var(--hand-rh); color: #ffffff; display: grid; place-items: center; font-size: 19px; font-weight: 700; }
+.simple-nudge { display: flex; align-items: center; gap: 14px; }
+.simple-nudge output { min-width: 128px; text-align: center; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.simple-tray-card .simple-btn.quiet { align-self: center; min-height: 40px; }
+
+.simple-listen { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 56px; padding: 0 48px 22px; }
+.simple-listen-side { width: min(620px, 50vw); display: flex; flex-direction: column; gap: 24px; }
+.simple-listen h1 { margin: 0; font-size: 44px; line-height: 1.06; font-weight: 700; letter-spacing: -0.015em; text-wrap: balance; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.simple-listen p { margin: 0; font-size: 18px; line-height: 1.4; color: var(--text-dim); }
+.simple-listen p { margin: 0; font-size: 20px; line-height: 1.4; }
+.simple-listen .simple-opt { min-height: 72px; min-width: 92px; }
+.simple-listen + .simple-piano { margin-bottom: 18px; }
 
 /* ── Things over the top ── */
 .simple-over { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(13, 13, 18, 0.72); }
 .simple-over > div { display: flex; flex-direction: column; align-items: center; gap: 24px; text-align: center; }
 .simple-over h2 { margin: 0; font-size: 44px; font-weight: 700; }
+.simple-over p { margin: -10px 0 0; font-size: 20px; }
+.simple-stage .simple-over { background: var(--stage); color: var(--button-ink); }
+.simple-stage .simple-over h2 { font-size: 60px; line-height: 1; letter-spacing: -0.015em; }
+.simple-stage .simple-over p { font-size: 24px; }
+.simple-over > .simple-rain { position: absolute; inset: 0; overflow: hidden; display: block; pointer-events: none; }
+.simple-rain i { position: absolute; top: 0; width: 26px; border-radius: 9px; background: var(--hand-rh); transform: translateY(-110px); animation: simple-rain 2s cubic-bezier(0.4, 0.1, 0.8, 0.7); }
+.simple-rain i:nth-child(3n) { background: var(--hand-lh); }
+.simple-rain i:nth-child(5n) { background: #f3b13c; }
+@keyframes simple-rain { to { transform: translateY(1100px); } }
+.simple-stars { display: flex; align-items: flex-end; gap: 10px; }
+.simple-stars svg { color: #b9b3bf; fill: none; stroke-width: 1.4; }
+.simple-stars .won { color: #d98a10; fill: #f3b13c; animation: simple-star 460ms cubic-bezier(0.2, 1.6, 0.4, 1) backwards; }
+@keyframes simple-star { from { transform: scale(0) rotate(-40deg); } }
 .simple-drop { pointer-events: none; z-index: 60; border: 5px solid var(--text-amber); }
 .simple-said {
   position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 70; max-width: min(720px, 90vw);
@@ -131,9 +231,23 @@ button.simple-key:active, .simple-key.down { box-shadow: inset 0 -2px 0 var(--iv
 .simple-menu button { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border: 0; border-radius: 10px; background: none; color: var(--text-primary); font-size: 16px; text-align: left; }
 .simple-menu button:hover { background: #3d3d44; }
 
+/* a window that isn't scaled down to fit (Settings, Zoom) has less room */
+@media (max-width: 1560px) {
+  .simple-tool { min-height: 56px; padding: 0 13px; gap: 8px; font-size: 16px; }
+  .simple-tool.small { width: 56px; }
+  .simple-tools { gap: 8px; }
+  .simple-dock { gap: 14px; padding: 12px 14px 16px; }
+  .simple-now .simple-btn { min-height: 52px; font-size: 18px; }
+  .simple-now strong { font-size: 26px; }
+  .simple-play { width: 76px; height: 76px; }
+  .simple-round { width: 54px; height: 54px; }
+  .simple-opt.wide { min-height: 50px; font-size: 17px; }
+}
+
 .simple-spin { animation: simple-spin 900ms linear infinite; }
 @keyframes simple-spin { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) {
   .simple-spin { animation-duration: 3s; }
   .simple-key { transition: none; }
+  .simple-pkey.wait::after, .simple-stars .won, .simple-rain i { animation: none; }
 }
