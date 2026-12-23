@@ -38,6 +38,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   addSongs:           (paths: string[]) => ipcRenderer.invoke('songs:add', paths),
   listSongs:          (folder: string) => ipcRenderer.invoke('songs:list', folder),
   readRecording:      (path: string) => ipcRenderer.invoke('songs:recording', path),
+  songParts:          (path: string) => ipcRenderer.invoke('songs:parts', path),
   songTags:           (path: string) => ipcRenderer.invoke('songs:tags', path),
   // Library
   openFolder:         () => ipcRenderer.invoke('dialog:openFolder'),

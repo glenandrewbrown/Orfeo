@@ -22,6 +22,7 @@ import { getGMGroup } from '../src/utils/gmInstruments'
 import { exportsDir, nextFreeName, safeExportBaseName } from './exportName'
 import { addSongs } from './addSongs'
 import { readSongTags } from './songTags'
+import { readSongParts } from './songStems'
 import { AUDIO_EXT, AUDIO_TYPES, NOTES_TYPES } from '../src/utils/songFiles'
 import { scanMidiFolder, scanSongs, listFolderNames } from './libraryScan'
 import { arrangedIn, originalCandidates, originalPlaces } from '../src/practice/arrangedMark'
@@ -934,6 +935,10 @@ ipcMain.handle('songs:list', (_e, folder: string) => scanSongs(folder))
 ipcMain.handle('songs:recording', async (_e, path: string) => {
   if (typeof path !== 'string' || !AUDIO_EXT.test(path)) return null
   try { return await readFile(path) } catch { return null }
+})
+ipcMain.handle('songs:parts', async (_e, path: string) => {
+  if (typeof path !== 'string' || !AUDIO_EXT.test(path)) return null
+  return readSongParts(path)
 })
 ipcMain.handle('songs:tags', async (_e, path: string) => {
   if (typeof path !== 'string' || !AUDIO_EXT.test(path)) return null

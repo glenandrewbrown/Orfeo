@@ -1,3 +1,5 @@
+import type { SongParts } from '../simple/songParts'
+
 // L = left hand, R = right hand. Canonical location for this type — the hand
 // engine (utils/handAssignment.ts) and metadata round-trip (utils/handMetadata.ts)
 // both import it from here rather than declaring their own.
@@ -240,6 +242,8 @@ declare global {
       /** the Library's songs, recordings included */
       listSongs:           (folder: string) => Promise<LibraryFile[]>
       readRecording:       (path: string) => Promise<Uint8Array | null>
+      /** the recording's separate parts, once they're made (src/simple/songParts.ts) */
+      songParts:           (path: string) => Promise<SongParts | null>
       songTags:            (path: string) => Promise<SongTags | null>
       openMidiFile:        () => Promise<MidiFileResult | null>
       getPrefs:            () => Promise<Record<string, any>>
