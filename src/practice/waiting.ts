@@ -1,10 +1,11 @@
 import { useStore } from '../store'
 import { outputLatencySec } from '../audio/engine'
 import { CHORD_GRACE_SEC } from '../utils/midiParser'
-import { keyboardConnected, usePractice } from './practiceMode'
+import { usePractice } from './practiceMode'
 import { currentMatcher, onSongJump, useListen, useWaiting } from './listen'
 import { StepWaiter, type Matcher } from './matcher'
 import { reviewing } from './reviewState'
+import { usePiano } from '../simple/piano'
 
 // ── The waiting (practice stage 3) ───────────────────────────────────────────
 // Wait for me, or Practise with Wait on: the song plays on, band and all, up
@@ -15,7 +16,7 @@ import { reviewing } from './reviewState'
 export function waitingOn(): boolean {
   const p = usePractice.getState()
   // the simple view opens without a USB keyboard too: nothing could play the notes waited for
-  if (useStore.getState().simpleView && !keyboardConnected()) return false
+  if (useStore.getState().simpleView && !usePiano.getState().ready) return false
   return p.active && !reviewing() && (p.way === 'wait' || (p.way === 'practise' && p.waitOn))
 }
 
@@ -69,6 +70,8 @@ useListen.subscribe(() => {
 
 onSongJump(t => { useWaiting.setState({ holding: false, at: null }); current()?.reset(t) })
 useStore.subscribe((s, prev) => { if (s.bpm !== prev.bpm) waiter?.setGrace((outputLatencySec() + GRACE_SEC) * ratio()) })
+// a piano played for the first time, or unplugged: waiting from here on, or not at all
+usePiano.subscribe(() => { if (!waitingOn()) endHold(false); forMatcher = null })
 usePractice.subscribe((p, prev) => {
   if (p.way !== prev.way || p.waitOn !== prev.waitOn || p.active !== prev.active) {
     if (!waitingOn()) endHold(false)

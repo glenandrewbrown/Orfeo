@@ -1,7 +1,7 @@
 import { AudioLines, Drum, Ear, Hand, Hourglass, MicVocal, Minus, Music, Music2, Music3, Music4, Piano, Plus, Rabbit, RotateCcw, Snail, Turtle, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useMidiSettings } from '../../store/midiSettings'
-import { keyboardConnected, setHearMine, usePractice, type PracticeHand } from '../../practice/practiceMode'
+import { usePiano } from '../../simple/piano'
+import { setHearMine, usePractice, type PracticeHand } from '../../practice/practiceMode'
 import { useRecording, type Voice } from '../../audio/recording'
 import { chooseLevel, setSpeed, useSimple, type Speed } from '../../simple/simpleView'
 import { MOST_NUDGE, NUDGE, nudge, resetNudge, setHeard, setHelp, usePlayAlong, type Help } from '../../simple/playAlong'
@@ -59,8 +59,7 @@ export default function SimpleDock() {
   const { level, help, heard, hasBand, matched } = usePlayAlong()
   const { state, voices } = useRecording()
   const letterOf = useLetter()
-  useMidiSettings(s => s.devices)
-  const plugged = keyboardConnected()
+  const piano = usePiano(s => s.ready)
   const LevelIcon = LEVEL[level].icon, SpeedIcon = SPEED[speed].icon
   const real = state === 'ready' ? voices : state === 'loading' ? null : hasBand ? (['band'] as Voice[]) : []
   const off = matched[song.key]?.nudge ?? 0
@@ -93,8 +92,8 @@ export default function SimpleDock() {
         <Tray name={t`Speed`} value={SPEED[speed].label()} icon={<SpeedIcon size={28} strokeWidth={1.8} aria-hidden />}>
           {close => <Choice<Speed> name={t`Speed`} value={speed} onPick={pick(setSpeed, close)} options={([50, 75, 100] as Speed[]).map(v => { const I = SPEED[v].icon; return { value: v, label: SPEED[v].label(), icon: <I size={30} strokeWidth={1.8} /> } })} />}
         </Tray>
-        <Switch label={t`Wait for me`} icon={Hourglass} on={plugged && waitOn} disabled={!plugged} onChange={on => usePractice.setState({ waitOn: on })}
-          tip={plugged ? t`The song stops at your next notes until you play them.` : t`Plug in a USB or Bluetooth piano, and the song can wait for your notes.`} />
+        <Switch label={t`Wait for me`} icon={Hourglass} on={piano && waitOn} disabled={!piano} onChange={on => usePractice.setState({ waitOn: on })}
+          tip={piano ? t`The song stops at your next notes until you play them.` : t`Press a key on your USB or Bluetooth piano, and the song can wait for your notes.`} />
       </div>
       <div className="simple-tools" role="group" aria-label={t`What you hear`}>
         {real?.map(v => (

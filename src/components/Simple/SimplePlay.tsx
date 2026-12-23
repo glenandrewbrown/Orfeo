@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Headphones, House, LoaderCircle, Music, Pause, Play, RotateCcw, SkipBack, Star } from 'lucide-react'
 import { useStore } from '../../store'
-import { useMidiSettings } from '../../store/midiSettings'
+import { usePiano } from '../../simple/piano'
 import { usePlayback } from '../../hooks/usePlayback'
-import { usePractice, keyboardConnected, type PracticeView } from '../../practice/practiceMode'
+import { usePractice, type PracticeView } from '../../practice/practiceMode'
 import { endHold } from '../../practice/waiting'
 import { onTake, useWaiting } from '../../practice/listen'
 import { useRecording } from '../../audio/recording'
@@ -44,17 +44,13 @@ export default function SimplePlay() {
   const playing = useStore(s => s.playbackState === 'playing') || holding
   const view = usePractice(s => s.view)
   const recording = useRecording(s => s.state)
-  useMidiSettings(s => s.devices)
-  const plugged = keyboardConnected()
+  const piano = usePiano(s => s.ready)
   const { play, pause, seek, seekAndPlay } = usePlayback()
 
   // played to its end: again, or another one?
   const endedAt = useStore(s => s.songEndedAt)
   const [endSeen, setEndSeen] = useState(endedAt)
   const ended = endedAt !== endSeen && !playing
-
-  // the keyboard is gone: nothing can play the notes the song waits for
-  useEffect(() => { if (!plugged && holding) endHold(false) }, [plugged, holding])
 
   const loading = recording === 'loading'
   const playPause = () => {
@@ -121,7 +117,7 @@ export default function SimplePlay() {
         {view === 'split' && <SheetStrip onSeek={goTo} />}
         {view === 'score' ? <div className="simple-page"><ScoreView look={look} /></div> : <div className="simple-fall"><FallingNotes /></div>}
         <CountInOverlay />
-        {ended && <TheEnd played={plugged ? tally.count() : null} onAgain={again} />}
+        {ended && <TheEnd played={piano ? tally.count() : null} onAgain={again} />}
       </div>
       <SimpleKeys />
       <SimpleDock />
@@ -130,7 +126,7 @@ export default function SimplePlay() {
 }
 
 /** The song has been waiting a while: what it waits for, and a way on without it (a
- *  beginner may not know why the music stopped; and some sound cards look like a piano) */
+ *  beginner may not know why the music stopped) */
 function YourTurn() {
   const at = useWaiting(s => (s.holding ? s.at : null))
   const [late, setLate] = useState<number | null>(null)

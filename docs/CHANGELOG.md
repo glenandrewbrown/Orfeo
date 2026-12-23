@@ -17,7 +17,7 @@
 - **Sheet music and falling notes together.** The sheet music runs along above the falling notes, both at the same place in the song all the time; or have either one alone. Press a bar to go there. The left hand is blue and the right hand red on the sheet, the notes and the keys.
 - **Easier versions of every song.** *Just the tune* is one note at a time for the right hand, *Easy* adds single low notes for the left, *All the notes* is the piano as written. The band and the recording play on as before.
 - **Where your hands go.** The keys show which finger goes where, and where the hand moves next before it has to. Notes can have finger numbers, letters or nothing on them.
-- **Playing.** Left hand, right hand or both, and three speeds (snail, turtle, rabbit). With a piano plugged in the song can wait for your notes (when it has waited a while, it says so and offers to go on without), and there are stars at the end. The keys on the screen are as big as the song allows. No USB keyboard is needed, and nothing you play is recorded or scored.
+- **Playing.** Left hand, right hand or both, and three speeds (snail, turtle, rabbit). Press a key on a piano that's plugged in and the song can wait for your notes (when it has waited a while, it says so and offers to go on without), and there are stars at the end. The keys on the screen are as big as the song allows. No USB keyboard is needed, and nothing you play is recorded or scored.
 - **In the song's own colour.** While a song is open, the screen takes the colour of its picture.
 - **Listening.** A song that is only a recording plays as it is, slower if you like at the same pitch, with the keyboard below to find the tune on.
 

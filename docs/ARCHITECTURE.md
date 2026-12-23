@@ -861,6 +861,9 @@ songs, playing one, and listening to one.
   `songNow()` (`songClock.ts`): the place in the song you're hearing, or the notes
   the song waits for. `SheetStrip` slides one line of music under a fixed mark and
   draws only the bars in view; `ScoreView` takes a `look` for the whole page.
+- **A piano is one that has been played** (`piano.ts`). A sound card or a mixer has
+  MIDI ports too, and a song would wait for ever for notes from one. So *Wait for
+  me* starts with the first key pressed on a port, each time Orfeo is opened.
 - **Levels** (`levels.ts`) are made in memory as a song opens, with the Lesson
   arranger underneath. Notes are left out or moved by octaves, never in time, so
   each level fits the recording.

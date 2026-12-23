@@ -3,7 +3,8 @@ import { useMidiSettings } from '../store/midiSettings'
 import type { ParsedMidi, ParsedNote, TrackState } from '../types'
 import { enterPractice, leavePractice, usePractice } from './practiceMode'
 import { currentMatcher, useWaiting } from './listen'
-import { endHold } from './waiting'
+import { endHold, waitingOn } from './waiting'
+import { pianoPlayed } from '../simple/piano'
 import './session'   // a pause ends the take, and Play begins a fresh one
 
 const notes = (hand: 'L' | 'R', from: number): ParsedNote[] =>
@@ -54,6 +55,18 @@ export async function runWaitingTest(): Promise<number> {
     useStore.setState({ playbackState: 'playing' }); await settled()
   }
   check(useWaiting.getState().at === 1 && !sounding, 'Pause and Play once more: the same')
+
+  // the simple view: a MIDI port may be a sound card's, so it waits for a piano that has been played
+  endHold(false)
+  useStore.setState({ simpleView: true })
+  check(!waitingOn(), 'simple view, a port nothing was played on: no waiting')
+  pianoPlayed('other')
+  check(!waitingOn(), 'one that is gone again: no waiting')
+  pianoPlayed('k')
+  check(waitingOn(), 'a key pressed on it: it is a piano, and the song waits')
+  useMidiSettings.setState({ devices: [{ key: 'k', name: 'Keys', connected: false, portIds: ['p'] }] })
+  check(!waitingOn(), 'unplugged: no waiting')
+  useStore.setState({ simpleView: false })
 
   stop()
   leavePractice()
