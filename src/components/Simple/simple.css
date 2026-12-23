@@ -209,6 +209,7 @@ button.simple-key:active, .simple-key.down { box-shadow: inset 0 -2px 0 var(--iv
 .simple-stage .simple-over { background: var(--stage); color: var(--button-ink); }
 .simple-stage .simple-over h2 { font-size: 60px; line-height: 1; letter-spacing: -0.015em; }
 .simple-stage .simple-over p { font-size: 24px; }
+.simple-over > div { position: relative; }
 .simple-over > .simple-rain { position: absolute; inset: 0; overflow: hidden; display: block; pointer-events: none; }
 .simple-rain i { position: absolute; top: 0; width: 26px; border-radius: 9px; background: var(--hand-rh); transform: translateY(-110px); animation: simple-rain 2s cubic-bezier(0.4, 0.1, 0.8, 0.7); }
 .simple-rain i:nth-child(3n) { background: var(--hand-lh); }
