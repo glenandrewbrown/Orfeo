@@ -10,7 +10,7 @@ import type { SongPractice } from '../utils/practiceReadiness'
 
 export interface BeginnerPart { hands: Record<number, 'L' | 'R'>; onlyHand: 'L' | 'R' | null }
 
-const withOnly = (hands: Record<number, 'L' | 'R'>): BeginnerPart => {
+export const withOnly = (hands: Record<number, 'L' | 'R'>): BeginnerPart => {
   const used = new Set(Object.values(hands))
   return { hands, onlyHand: used.size === 1 ? [...used][0] : null }
 }

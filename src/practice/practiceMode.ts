@@ -17,7 +17,7 @@ import { HAND_ASSIGN_GROUPS } from '../utils/keyboardGroups'
 import { meterFromDrums, type MeterFix } from '../utils/meterCheck'
 import { rememberPracticePlace } from './editRoundTrip'
 import { sameSongSwap } from './handsApart'
-import { beginnerHands } from '../simple/beginnerHands'
+import { beginnerHands, withOnly } from '../simple/beginnerHands'
 
 // ── Practice mode (Orfeo 2.0) ────────────────────────────────────────────────
 // A stripped-down screen for practising the piano part of a song with a USB
@@ -146,7 +146,9 @@ export function practiceGate(): { ok: true; hands: Record<number, 'L' | 'R'>; on
   // The simple view opens any song that has notes, with or without a USB keyboard
   // (a beginner may be sitting at an acoustic piano), on Orfeo's best guess at the hands
   if (s.simpleView) {
-    const part = s.midi && beginnerHands(currentSongPractice()!, trialHands(), s.tracks, s.midi.tracks)
+    // a song made simpler (simple/levels.ts) says itself which tracks are the hands
+    const made = s.midi?._beginnerHands
+    const part = made && Object.keys(made).length ? withOnly(made) : s.midi && beginnerHands(currentSongPractice()!, trialHands(), s.tracks, s.midi.tracks)
     return part ? { ok: true, ...part } : { ok: false, reason: s.midi ? 'no-piano' : 'no-song' }
   }
   if (!s.practiceModeEnabled) return { ok: false, reason: 'off' }

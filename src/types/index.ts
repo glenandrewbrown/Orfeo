@@ -126,6 +126,8 @@ export interface ParsedMidi {
   _handsUnchecked?: boolean
   /** someone approved the hands (utils/handMetadata.ts › handsApprovedIn) */
   _handsApproved?: boolean
+  /** made simpler for a beginner (simple/levels.ts): the tracks to play, and the hand of each */
+  _beginnerHands?: Record<number, 'L' | 'R'>
   /** rebuilt by the arranger: how, and from which file (practice/arrangedMark.ts) */
   _arranged?: { mode: 'easier' | 'tune'; original: string }
 }
