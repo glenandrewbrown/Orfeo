@@ -9,7 +9,7 @@ import type { KeyboardSize } from '../types'
 import type { DetectedKey } from '../utils/keyDetection'
 import { NES } from '../utils/noteEditorState'
 import { focusRole } from '../utils/keyboardGroups'
-import { sizeFor } from '../utils/keyLayout'
+import { fitKeys } from '../utils/keyLayout'
 import type { SongCheck } from './songCheck'
 import { songCheckOf } from './songCheckOf'
 import { openSongByPath } from '../utils/queueControl'
@@ -64,13 +64,13 @@ interface Choices { way: PracticeWay; hand: PracticeHand; waitOn: boolean; hearM
 const FIRST_CHOICES: Choices = { way: 'practise', hand: 'B', waitOn: false, hearMine: true, level: 1, view: 'roll', band: 'band' }
 let choices: Choices = { ...FIRST_CHOICES }
 // The simple view (src/simple/) is somebody else's: its choices are kept apart, and
-// it starts with the song waiting for you
-let simpleChoices: Choices = { ...FIRST_CHOICES, waitOn: true }
+// it starts with the song waiting for you, the sheet music and the falling notes together
+let simpleChoices: Choices = { ...FIRST_CHOICES, waitOn: true, view: 'split' }
 let choicesLoaded = false
 void window.electronAPI?.getPrefs?.().then((p: any) => {
   const c = p?.practiceChoices
   if (c && typeof c === 'object') choices = { ...FIRST_CHOICES, ...c }
-  if (p?.simpleChoices && typeof p.simpleChoices === 'object') simpleChoices = { ...simpleChoices, ...p.simpleChoices }
+  if (p?.simplePractice && typeof p.simplePractice === 'object') simpleChoices = { ...simpleChoices, ...p.simplePractice }
   // Wait for me became Play along with Wait on (25. 11., the user: two ways do it all)
   if ((choices.way as string) === 'wait') choices = { ...choices, way: 'practise', hand: 'B', waitOn: true }
   choicesLoaded = true
@@ -78,7 +78,7 @@ void window.electronAPI?.getPrefs?.().then((p: any) => {
 function rememberChoices(next: Partial<Choices>): void {
   if (useStore.getState().simpleView) {
     simpleChoices = { ...simpleChoices, ...next }
-    if (choicesLoaded) window.electronAPI?.setPrefs?.({ simpleChoices })?.catch?.(() => {})
+    if (choicesLoaded) window.electronAPI?.setPrefs?.({ simplePractice: simpleChoices })?.catch?.(() => {})
     return
   }
   const merged = { ...choices, ...next }
@@ -187,12 +187,12 @@ export function canEnterPractice(): { ok: true } | { ok: false; reason: GateReas
 // Practice mode shows all 88 keys: the song's notes and your keyboard's land where
 // they belong, whatever its size. The simple view shows the fewest your part fits
 // on, so the keys are as big as can be for a young beginner.
-let keysShown: KeyboardSize = 88
+let keysShown: { keyboardSize: KeyboardSize; keyboardOctave: number } = { keyboardSize: 88, keyboardOctave: 0 }
 function showKeys(hands: Record<number, unknown>): void {
   const s = useStore.getState()
-  keysShown = !s.simpleView ? 88
-    : sizeFor((s.midi?.tracks ?? []).filter(tr => tr.index in hands).flatMap(tr => tr.notes.map(n => n.midi)))
-  useStore.setState({ keyboardSize: keysShown, keyboardOctave: 0 })
+  const fit = s.simpleView && fitKeys((s.midi?.tracks ?? []).filter(tr => tr.index in hands).flatMap(tr => tr.notes.map(n => n.midi)))
+  keysShown = fit ? { keyboardSize: fit.size, keyboardOctave: fit.octave } : { keyboardSize: 88, keyboardOctave: 0 }
+  useStore.setState(keysShown)
 }
 
 export function enterPractice(trying = false): boolean {
@@ -466,7 +466,7 @@ useStore.subscribe((s, prev) => {
 // on-screen keyboard to a new USB keyboard outside practice mode)
 useStore.subscribe((s, prev) => {
   if (usePractice.getState().active && (s.keyboardSize !== prev.keyboardSize || s.keyboardOctave !== prev.keyboardOctave)
-    && (s.keyboardSize !== keysShown || s.keyboardOctave !== 0)) useStore.setState({ keyboardSize: keysShown, keyboardOctave: 0 })
+    && (s.keyboardSize !== keysShown.keyboardSize || s.keyboardOctave !== keysShown.keyboardOctave)) useStore.setState(keysShown)
 })
 useMidiSettings.subscribe((m, prev) => {
   if (m.devices === prev.devices || !usePractice.getState().active) return

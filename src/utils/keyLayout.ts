@@ -31,6 +31,22 @@ export function sizeFor(notes: Iterable<number>): typeof STANDARD_SIZES[number] 
   return STANDARD_SIZES.find(size => PIANO_RANGES[size].min <= low && PIANO_RANGES[size].max >= high) ?? 88
 }
 
+/** The fewest keys with all these notes on them, a portable keyboard's (from three
+ *  octaves, moved by whole ones) before a full one's: the simple view's big keys */
+export function fitKeys(notes: number[]): { size: 37 | 49 | typeof STANDARD_SIZES[number]; octave: number } {
+  if (!notes.length) return { size: 49, octave: 0 }
+  const low = Math.min(...notes), high = Math.max(...notes), middle = (low + high) / 2
+  for (const size of [37, 49] as const) {
+    const r = PIANO_RANGES[size], { down, up } = octaveLimits(size)
+    const fits: number[] = []
+    for (let o = down; o <= up; o++) if (r.min + o * 12 <= low && r.max + o * 12 >= high) fits.push(o)
+    // the notes as near the middle as can be
+    const off = (o: number) => Math.abs((r.min + r.max) / 2 + o * 12 - middle)
+    if (fits.length) return { size, octave: fits.reduce((a, b) => (off(b) < off(a) ? b : a)) }
+  }
+  return { size: sizeFor(notes), octave: 0 }
+}
+
 // ── Portable octave buttons ───────────────────────────────────────────────────
 // A portable keyboard's range shifts a whole octave at a time, like the octave
 // buttons on the real thing, and stays on the 88-key piano (A0–C8).

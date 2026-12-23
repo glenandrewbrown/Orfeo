@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import type { AddSongsResult, LibraryFile, ParsedMidi } from '../types'
 import { libraryRestored, useStore } from '../store'
-import { enterPractice, leavePractice, setSpeedPercent } from '../practice/practiceMode'
+import { enterPractice, leavePractice, setSpeedPercent, usePractice } from '../practice/practiceMode'
+import { useWaiting } from '../practice/listen'
 import { base64ToBytes, getCachePath, resolveToMidiBase64 } from '../utils/foreignFormatImport'
 import { parseMidiBuffer } from '../utils/midiParser'
 import { prepareSong } from '../utils/prepareSong'
@@ -10,7 +11,8 @@ import { confirmSongAway } from '../utils/unsavedPrompt'
 import { t } from '../utils/i18n'
 import { assignPictures } from './pictures'
 import { buildShelf, shelfToShow, type ShelfSong } from './shelf'
-import { splitForBeginner } from './splitForBeginner'
+import { closePlayAlong, findRecording, restorePlayAlong, setLevel, setSource, songIsIn, startRecording } from './playAlong'
+import type { Level } from './levels'
 
 // ── The simple view ──────────────────────────────────────────────────────────
 // Orfeo for young beginners: a shelf of songs, each with a picture, and one
@@ -51,6 +53,7 @@ const ready: Promise<void> = (async () => {
     const p = await window.electronAPI?.getPrefs?.()
     if (p?.simplePictures && typeof p.simplePictures === 'object') useSimple.setState({ pictures: p.simplePictures })
     if (SPEEDS.includes(p?.simpleSpeed)) useSimple.setState({ speed: p!.simpleSpeed })
+    restorePlayAlong(p)
     if (p?.simpleView === true) useStore.setState({ simpleView: true })
   } catch { /* no settings yet: a first start */ }
 })()
@@ -107,7 +110,9 @@ export async function addSongs(dropped?: string[]): Promise<void> {
 }
 
 // ── A song ───────────────────────────────────────────────────────────────────
-async function readNotes(file: LibraryFile): Promise<ParsedMidi | null> {
+/** The notes as they came. With the real recording playing too, the empty bars at
+ *  the start stay: they're the recording's own beginning. */
+async function readNotes(file: LibraryFile, withRecording: boolean): Promise<ParsedMidi | null> {
   const s = useStore.getState()
   const loaded = await window.electronAPI.loadMidiFromPath(file.path)
   if (!loaded) return null
@@ -117,14 +122,36 @@ async function readNotes(file: LibraryFile): Promise<ParsedMidi | null> {
   if (midi.isPendingSave && s.libraryFolder) {
     await window.electronAPI.writeCachedImport(getCachePath(file.path, s.libraryFolder), midi.base64).catch(() => {})
   }
-  const options = { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers }
-  const song = parseMidiBuffer(base64ToBytes(midi.base64).buffer as ArrayBuffer, file.name, file.path, options)
-  return splitForBeginner(prepareSong(song, { skip: s.skipEmptyBars, keepCountIn: s.keepDrumCountIn, correction: null }), options)
+  const song = parseMidiBuffer(base64ToBytes(midi.base64).buffer as ArrayBuffer, file.name, file.path, { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers })
+  return prepareSong(song, { skip: s.skipEmptyBars && !withRecording, keepCountIn: s.keepDrumCountIn, correction: null })
+}
+
+/** The notes into the store, and practice mode on them */
+function putSong(midi: ParsedMidi): void {
+  useStore.getState().setMidi(midi)
+  const written = (midi as any)._keySignature
+  useStore.getState().setDetectedKey(written != null ? parseKeySignature(written.key, written.scale) : detectKeyFromTracks(midi.tracks))
+  if (!usePractice.getState().active) enterPractice(true)
+  setSpeedPercent(useSimple.getState().speed)
+  songIsIn()
 }
 
 function closeSong(): void {
   leavePractice()
   if (useStore.getState().midi) useStore.getState().setMidi(null)
+  closePlayAlong()
+}
+
+/** Tune, Easy or Full: the song goes on from where it was */
+export function chooseLevel(level: Level): void {
+  setLevel(level, midi => {
+    const { currentTime, playbackState } = useStore.getState()
+    const going = playbackState === 'playing' || useWaiting.getState().holding
+    if (going) useStore.setState({ playbackState: 'paused' })
+    putSong(midi)
+    useStore.setState({ currentTime })
+    if (going) setTimeout(() => { if (useStore.getState().midi === midi) useStore.setState({ playbackState: 'playing' }) }, 60)
+  })
 }
 
 let wanted = 0   // two quick taps: the last one counts
@@ -135,15 +162,13 @@ export async function openSong(song: ShelfSong, how: 'play' | 'listen' = song.no
   if (how === 'listen') { closeSong(); useSimple.setState({ at: 'listen', song, opening: null, fresh: [] }); return }
   useSimple.setState({ opening: song.key })
   try {
-    const midi = await readNotes(song.notes!)
+    const recording = await findRecording(song)
+    const notes = await readNotes(song.notes!, !!recording)
     if (me !== wanted) return
-    if (!midi) throw new Error('unreadable')
+    if (!notes) throw new Error('unreadable')
     closeSong()
-    useStore.getState().setMidi(midi)
-    const written = (midi as any)._keySignature
-    useStore.getState().setDetectedKey(written != null ? parseKeySignature(written.key, written.scale) : detectKeyFromTracks(midi.tracks))
-    enterPractice(true)
-    setSpeedPercent(useSimple.getState().speed)
+    putSong(setSource(notes, recording))
+    startRecording()
     useSimple.setState({ at: 'play', song, fresh: [] })
   } catch (e) {
     if (me !== wanted) return
