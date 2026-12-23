@@ -1,7 +1,7 @@
 import { readdirSync, statSync, realpathSync } from 'fs'
 import { join } from 'path'
 import type { LibraryFile } from '../src/types'
-import { NOTES_EXT, SONG_EXT } from '../src/utils/songFiles'
+import { NOTES_EXT, SONG_EXT, VIDEO_EXT } from '../src/utils/songFiles'
 
 // ── Library scan — the recursive walk behind the Library folder picker.
 // Follows symlinks: Dirent reports the entry's own type, never its target,
@@ -12,6 +12,9 @@ export const scanMidiFolder = (folderPath: string): LibraryFile[] => scanFolder(
 
 /** The same, recordings too (the simple view's song shelf) */
 export const scanSongs = (folderPath: string): LibraryFile[] => scanFolder(folderPath, SONG_EXT)
+
+/** What a folder being added holds: videos too, for their sound */
+export const scanToAdd = (folderPath: string): LibraryFile[] => scanFolder(folderPath, new RegExp(`${SONG_EXT.source}|${VIDEO_EXT.source}`, 'i'))
 
 function scanFolder(folderPath: string, wanted: RegExp): LibraryFile[] {
   // Directories already visited, by real path — a symlinked subfolder that

@@ -79,6 +79,13 @@
         "to": "demo"
       },
       {
+        "from": "tools/song-parts",
+        "to": "song-parts",
+        "filter": [
+          "*.py"
+        ]
+      },
+      {
         "from": "LICENSE.md",
         "to": "licenses/LICENSE.md"
       },

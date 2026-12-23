@@ -230,8 +230,12 @@ export interface AddSongsResult {
   had: string[]        // in the Library already
   cantUse: string[]    // names of files that aren't songs Orfeo can use
   failed: string[]     // names of files that couldn't be read or copied
+  noSound: string[]    // names of videos whose sound couldn't be taken out
   left: number         // songs past the most Orfeo adds in one go
 }
+/** A recording whose parts and notes are being made (electron/songPrep.ts) */
+export interface SongPrep { path: string; state: 'waiting' | 'working'; /** 0–1 */ at: number }
+export interface SongPrepNews { songs: SongPrep[]; /** just finished, by its path */ ready?: string; failed?: { path: string; why: 'too-long' | 'silent' | 'broken' } }
 export interface SongTags { title?: string; artist?: string; cover?: { type: string; bytes: Uint8Array } }
 
 declare global {
@@ -247,6 +251,13 @@ declare global {
       /** the recording's separate parts, once they're made (src/simple/songParts.ts) */
       songParts:           (path: string) => Promise<SongParts | null>
       songTags:            (path: string) => Promise<SongTags | null>
+      /** makes the parts and the notes of recordings, one after another */
+      prepareSongs:        (paths: string[]) => Promise<void>
+      /** can it? (the Score Transcriber folder is there), and what's being made now */
+      songPrep:            () => Promise<{ able: boolean } & SongPrepNews>
+      /** picks that folder; false when it isn't one, null when nothing was picked */
+      pickSongTools:       () => Promise<boolean | null>
+      onSongPrep:          (fn: (news: SongPrepNews) => void) => void
       openMidiFile:        () => Promise<MidiFileResult | null>
       getPrefs:            () => Promise<Record<string, any>>
       setPrefs:            (data: Record<string, any>) => Promise<void>

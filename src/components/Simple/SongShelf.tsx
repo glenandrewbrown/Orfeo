@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Plus, LoaderCircle, Piano, Headphones, Settings, FolderOpen, LogOut, Users } from 'lucide-react'
+import { Plus, LoaderCircle, Piano, Headphones, Settings, FolderOpen, LogOut, Users, Wand2, FolderCog } from 'lucide-react'
 import { useStore } from '../../store'
-import { addSongs, leaveSimpleView, openSong, useSimple } from '../../simple/simpleView'
+import { addSongs, leaveSimpleView, openSong, say, useSimple } from '../../simple/simpleView'
+import { getReady, toPrepare, useSongPrep } from '../../simple/songPrep'
 import { buildShelf, shelfToShow, type ShelfSong } from '../../simple/shelf'
 import { t } from '../../utils/i18n'
 import SongPicture, { useTold } from './SongPicture'
+import './prep.css'
 
 // ── The songs, on the keys of a piano ────────────────────────────────────────
 const KEY_WIDTH = 210          // about: as many as fit side by side
@@ -14,6 +16,8 @@ export default function SongShelf() {
   const files = useSimple(s => s.files)
   const adding = useSimple(s => s.adding)
   const songs = useMemo(() => shelfToShow(buildShelf(files ?? [])), [files])
+  const able = useSongPrep(s => s.able)
+  const making = useSongPrep(s => s.songs)
   const box = useRef<HTMLDivElement>(null)
   const [cols, setCols] = useState(6)
   useLayoutEffect(() => {
@@ -40,12 +44,17 @@ export default function SongShelf() {
       </header>
       <div className="simple-shelf" ref={box}>
         <ul className="simple-keys" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-          {Array.from({ length: keys }, (_, i) => (
-            <li key={songs[i]?.key ?? `empty ${i}`} aria-hidden={!songs[i] || undefined}
-              className={BLACK_AFTER.includes(i % 7) && (i + 1) % cols !== 0 ? 'black-after' : undefined}>
-              {songs[i] ? <SongKey song={songs[i]} /> : <span className="simple-key empty" />}
-            </li>
-          ))}
+          {Array.from({ length: keys }, (_, i) => {
+            const song = songs[i]
+            const canMake = able && !!song && !!toPrepare(song) && !making.some(m => m.path === song.audio?.path)
+            return (
+              <li key={song?.key ?? `empty ${i}`} aria-hidden={!song || undefined}
+                className={[BLACK_AFTER.includes(i % 7) && (i + 1) % cols !== 0 && 'black-after', canMake && 'can-make'].filter(Boolean).join(' ') || undefined}>
+                {song ? <SongKey song={song} /> : <span className="simple-key empty" />}
+                {canMake && <button className="simple-make" onClick={() => getReady([song])}><Wand2 size={20} />{t`Get the notes`}</button>}
+              </li>
+            )
+          })}
         </ul>
         {files && !songs.length && <p style={{ margin: 0, padding: 32, textAlign: 'center', fontSize: 20 }}>{t`Drop songs here, or press Add songs.`}</p>}
       </div>
@@ -57,16 +66,31 @@ function SongKey({ song }: { song: ShelfSong }) {
   const opening = useSimple(s => s.opening === song.key)
   const fresh = useSimple(s => s.fresh.includes(song.key))
   const title = useTold(song).title ?? song.title
+  const making = useSongPrep(s => s.songs.find(m => m.path === song.audio?.path))
   const Badge = opening ? LoaderCircle : song.notes ? Piano : Headphones
   return (
     <button className={`simple-key${opening ? ' down' : ''}`} onClick={() => { void openSong(song) }}
       aria-label={song.notes ? t`Play ${title}` : t`Listen to ${title}`}>
       <SongPicture song={song} size="min(100%, 172px)" fresh={fresh}>
+        {making && (
+          <span className={`simple-prep ${making.state}`} role="progressbar" aria-label={t`Getting ready`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(making.at * 100)}>
+            <i style={{ '--at': making.at } as React.CSSProperties}><Wand2 size={36} aria-hidden /></i>
+          </span>
+        )}
         <span className="simple-badge"><Badge size={22} className={opening ? 'simple-spin' : undefined} /></span>
       </SongPicture>
       <span className="simple-key-title">{title}</span>
+      {making && <span className="simple-key-soon">{making.state === 'working' ? t`Getting ready…` : t`Next in line`}</span>}
     </button>
   )
+}
+
+/** Where the Score Transcriber folder is: asked once, and recordings get notes from then on */
+async function pickTools(): Promise<void> {
+  const ok = await window.electronAPI.pickSongTools()
+  if (ok === null) return
+  if (ok) useSongPrep.setState({ able: true })
+  say(ok ? t`All set. Recordings you add now get their notes.` : t`That isn't the Score Transcriber folder. It has a file called transcribe_score.py in it.`)
 }
 
 /** What a young beginner has no use for, behind a small button */
@@ -90,6 +114,7 @@ function GrownUps() {
         <div className="simple-menu" role="menu">
           <button role="menuitem" onClick={pick(leaveSimpleView)}><LogOut size={20} />{t`Open the full Orfeo`}</button>
           <button role="menuitem" onClick={pick(() => useStore.getState().openSettingsWindow())}><Settings size={20} />{t`Settings`}</button>
+          <button role="menuitem" onClick={pick(() => { void pickTools() })}><FolderCog size={20} />{t`Set up notes for recordings`}</button>
           {folder && <button role="menuitem" onClick={pick(() => { void window.electronAPI.openFolderInExplorer(folder) })}><FolderOpen size={20} />{t`Open the songs folder`}</button>}
         </div>
       )}

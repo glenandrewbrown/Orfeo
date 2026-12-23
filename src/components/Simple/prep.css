@@ -1,0 +1,15 @@
+/* ── A song getting ready (SongShelf.tsx): a ring that fills round its picture ── */
+.simple-prep { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 14px; background: rgba(21, 19, 26, 0.62); }
+.simple-prep i {
+  width: 58%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; color: var(--ivory);
+  background: radial-gradient(closest-side, var(--ebony) 74%, transparent 76%), conic-gradient(var(--text-amber) calc(var(--at) * 1turn), rgba(244, 242, 236, 0.28) 0);
+}
+.simple-prep.waiting i { opacity: 0.7; }
+.simple-key-soon { font-size: 15px; font-weight: 600; color: #7a5310; }
+/* the notes can be made: a button on the key, beside the one that plays it */
+.simple button.simple-make {
+  position: absolute; z-index: 2; left: 14px; right: 14px; bottom: 34px; min-height: 48px; border: 0; border-radius: 24px;
+  display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--text-amber); color: var(--text-near-black); font-size: 16px; font-weight: 700;
+}
+.simple button.simple-make:hover { background: #f4b745; }
+.simple-keys > li.can-make .simple-key { padding-bottom: 84px; }

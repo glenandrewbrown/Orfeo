@@ -66,3 +66,30 @@ Other fields are ignored, so a tool can add its own.
   (`src/simple/levels.ts`).
 
 `src/simple/songParts.ts` has the types and reads the file.
+
+## How Orfeo makes them
+
+`electron/songPrep.ts` runs `tools/song-parts/song_parts.py`, one song at a time,
+in the background. The listening is done by the Score Transcriber folder: Python
+environments and models, about 6 GB, that aren't part of Orfeo. Orfeo looks for it
+
+1. where a grown-up said it is (Grown-ups › *Set up notes for recordings*), then
+2. in its settings folder, as `song-tools` (the folder itself, or a link to it).
+
+Without it a recording is a song to listen to, as before.
+
+| Step | What does it |
+|---|---|
+| Singer | Mel-Band RoFormer (`separator_runner.py`), else Demucs |
+| Drums and bass | Demucs (`htdemucs`) |
+| Everything else | What's left of the recording, so the parts add up to it. Called `piano` when the piano plays at least half of it, else `other` |
+| Tune | SwiftF0 and FCPE, one note at a time (the bass too) |
+| Piano | Transkun when there's a piano, else YourMT3+: what the band plays, for a piano |
+| Bars | MD-Beat-This, on the whole recording |
+
+- Songs up to 15 minutes. A song of two minutes takes three to four on an M3 Max.
+- The script stops when Orfeo does. What it made so far is dropped, and *Get the
+  notes* on the song starts it again.
+- Notes and parts that were there already are never written over.
+- `python3 tools/song-parts/song_parts.py --self-check` checks the bars and the
+  timing without the models.

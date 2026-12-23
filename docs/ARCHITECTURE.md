@@ -857,6 +857,11 @@ songs, playing one, and listening to one.
   beside a recording adds to that song.
 - **Adding songs** (`electron/addSongs.ts`) copies files into the Library and
   never overwrites one. The same file added twice is recognised by name and size.
+  Of a video only the sound is kept (`videoSound.ts`: ffmpeg, or macOS's afconvert).
+- **Notes from a recording** (`electron/songPrep.ts`, `tools/song-parts/`): the
+  parts and the notes are made in the background by tools outside Orfeo, when they
+  are there ([PREPARED-SONGS.md](PREPARED-SONGS.md#how-orfeo-makes-them)). The shelf
+  shows how far each song is; it can be listened to meanwhile.
 - **One clock.** The sheet, the falling notes and the keys all draw from
   `songNow()` (`songClock.ts`): the place in the song you're hearing, or the notes
   the song waits for. `SheetStrip` slides one line of music under a fixed mark and

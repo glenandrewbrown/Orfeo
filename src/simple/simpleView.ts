@@ -13,6 +13,7 @@ import { assignPictures } from './pictures'
 import { buildShelf, shelfToShow, type ShelfSong } from './shelf'
 import { closePlayAlong, findRecording, restorePlayAlong, setLevel, setSource, songIsIn, startRecording } from './playAlong'
 import type { Level } from './levels'
+import { getReady, useSongPrep } from './songPrep'
 
 // ── The simple view ──────────────────────────────────────────────────────────
 // Orfeo for young beginners: a shelf of songs, each with a picture, and one
@@ -77,6 +78,7 @@ export function addedWords(r: AddSongsResult): string | null {
   if (!r.added.length && r.had.length) lines.push(t`Already on your shelf.`)
   if (r.left) lines.push(t`${r.added.length} songs added. Add the folder again for ${r.left} more.`)
   if (r.cantUse.length) lines.push(t`Orfeo can't play ${r.cantUse.slice(0, 3).join(', ')}. Try an MP3, M4A, WAV or MIDI file.`)
+  if (r.noSound.length) lines.push(t`Couldn't get the sound out of ${r.noSound.slice(0, 3).join(', ')}.`)
   if (r.failed.length) lines.push(t`Couldn't copy ${r.failed.slice(0, 3).join(', ')}. Check that the file is still there, then add it again.`)
   return lines.length ? lines.join(' ') : null
 }
@@ -99,8 +101,11 @@ export async function addSongs(dropped?: string[]): Promise<void> {
     useStore.getState().setLibraryFolderAndFiles(r.libraryFolder, await window.electronAPI.scanMidiFolder(r.libraryFolder))
     await readShelf()
     const here = new Set([...r.added, ...r.had])
-    useSimple.setState({ fresh: buildShelf(useSimple.getState().files ?? []).filter(s => here.has(s.notes?.path ?? '') || here.has(s.audio?.path ?? '')).map(s => s.key) })
+    const fresh = buildShelf(useSimple.getState().files ?? []).filter(s => here.has(s.notes?.path ?? '') || here.has(s.audio?.path ?? ''))
+    useSimple.setState({ fresh: fresh.map(s => s.key) })
     say(addedWords(r))
+    // a recording on its own: its notes are made straight away
+    if (useSongPrep.getState().able) getReady(fresh)
   } catch (e) {
     console.error('[Orfeo] adding songs failed:', e)
     say(t`Those songs couldn't be added. Check that the disk isn't full, then try again.`)

@@ -33,6 +33,14 @@ export async function runAddSongsTest(): Promise<number> {
     const own = await addSongs([join(lib, 'One.m4a')], lib)
     check(own.had.length === 1 && own.added.length === 0, 'a song from the Library itself is not copied')
 
+    // a video: its sound only (what takes it out is ffmpeg, stood in for here)
+    const sound = async (video: string, out: string) => { if (video.includes('silent')) throw new Error('no sound'); writeFileSync(out, 'the sound') }
+    const films = await addSongs([put('Film.mp4'), put('silent.mov')], join(root, 'lib3'), sound)
+    check(readdirSync(join(root, 'lib3')).join() === 'Film.flac' && films.added.length === 1, `a video is kept as its sound — got ${readdirSync(join(root, 'lib3')).join()}`)
+    check(films.noSound.join() === 'silent.mov' && films.failed.length === 0, 'a video without sound is named')
+    const filmAgain = await addSongs([join(from, 'Film.mp4')], join(root, 'lib3'), sound)
+    check(filmAgain.had.length === 1 && readdirSync(join(root, 'lib3')).length === 1, 'the same video twice is one song')
+
     mkdirSync(join(from, 'huge'))
     for (let i = 0; i < MOST_AT_ONCE + 5; i++) put(`huge/n${i}.mid`)
     const huge = await addSongs([join(from, 'huge')], join(root, 'lib2'))

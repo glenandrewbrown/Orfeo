@@ -40,6 +40,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   readRecording:      (path: string) => ipcRenderer.invoke('songs:recording', path),
   songParts:          (path: string) => ipcRenderer.invoke('songs:parts', path),
   songTags:           (path: string) => ipcRenderer.invoke('songs:tags', path),
+  prepareSongs:       (paths: string[]) => ipcRenderer.invoke('songs:prepare', paths),
+  songPrep:           () => ipcRenderer.invoke('songs:prep'),
+  pickSongTools:      () => ipcRenderer.invoke('songs:pickTools'),
+  onSongPrep:         (fn: (news: any) => void) => { ipcRenderer.removeAllListeners('songs:prep-news'); ipcRenderer.on('songs:prep-news', (_e, news) => fn(news)) },
   // Library
   openFolder:         () => ipcRenderer.invoke('dialog:openFolder'),
   scanMidiFolder:     (path: string) => ipcRenderer.invoke('fs:scanMidiFolder', path),

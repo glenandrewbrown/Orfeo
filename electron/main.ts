@@ -23,7 +23,8 @@ import { exportsDir, nextFreeName, safeExportBaseName } from './exportName'
 import { addSongs } from './addSongs'
 import { readSongTags } from './songTags'
 import { readSongParts } from './songStems'
-import { AUDIO_EXT, AUDIO_TYPES, NOTES_TYPES } from '../src/utils/songFiles'
+import { createSongPrep, isSongTools } from './songPrep'
+import { AUDIO_EXT, AUDIO_TYPES, NOTES_TYPES, VIDEO_TYPES } from '../src/utils/songFiles'
 import { scanMidiFolder, scanSongs, listFolderNames } from './libraryScan'
 import { arrangedIn, originalCandidates, originalPlaces } from '../src/practice/arrangedMark'
 import { midiBytes, readMidi } from '../src/utils/midiBytes'
@@ -913,7 +914,7 @@ ipcMain.handle('songs:pick', async () => {
     title: t`Add songs`, message: t`Add songs`,
     defaultPath: loadPrefs().dialogDirs?.songs ?? app.getPath('music'),
     filters: [
-      { name: t`Songs`, extensions: [...AUDIO_TYPES, ...NOTES_TYPES] },
+      { name: t`Songs`, extensions: [...AUDIO_TYPES, ...VIDEO_TYPES, ...NOTES_TYPES] },
     ],
     // only macOS can pick files and folders in one window; elsewhere a folder is dropped in
     properties: process.platform === 'darwin' ? ['openFile', 'openDirectory', 'multiSelections'] : ['openFile', 'multiSelections'],
@@ -943,6 +944,27 @@ ipcMain.handle('songs:parts', async (_e, path: string) => {
 ipcMain.handle('songs:tags', async (_e, path: string) => {
   if (typeof path !== 'string' || !AUDIO_EXT.test(path)) return null
   return readSongTags(path)
+})
+// The Score Transcriber folder: picked once by a grown-up, or put (or linked)
+// into Orfeo's settings folder as "song-tools"
+const songTools = (): string | null =>
+  [loadPrefs().songTools, join(app.getPath('userData'), 'song-tools')].find(f => typeof f === 'string' && isSongTools(f)) ?? null
+const songPrep = createSongPrep({
+  tools: songTools,
+  script: join(app.isPackaged ? join(process.resourcesPath, 'song-parts') : join(app.getAppPath(), 'tools', 'song-parts'), 'song_parts.py'),
+  news: n => { if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.send('songs:prep-news', n) },
+})
+app.on('will-quit', () => songPrep.close())
+ipcMain.handle('songs:prep', () => ({ able: !!songTools(), songs: songPrep.songs() }))
+ipcMain.handle('songs:prepare', (_e, paths: string[]) => {
+  songPrep.add(Array.isArray(paths) ? paths.filter(p => typeof p === 'string' && AUDIO_EXT.test(p) && existsSync(p)) : [])
+})
+ipcMain.handle('songs:pickTools', async () => {
+  const result = await openDialog({ title: t`Choose the Score Transcriber folder`, message: t`Choose the Score Transcriber folder`, defaultPath: songTools() ?? undefined, properties: ['openDirectory'] })
+  if (result.canceled || !result.filePaths[0]) return null
+  if (!isSongTools(result.filePaths[0])) return false
+  savePrefs({ songTools: result.filePaths[0] })
+  return true
 })
 
 // ── Lesson versions: the original a version came from, and removing a version.

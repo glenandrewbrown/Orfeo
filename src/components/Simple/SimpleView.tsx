@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
-import { addSongs, readShelf, useSimple } from '../../simple/simpleView'
+import { addSongs, readShelf, say, useSimple } from '../../simple/simpleView'
+import { followSongPrep, prepWords } from '../../simple/songPrep'
+import { buildShelf, cleanTitle } from '../../simple/shelf'
 import { t } from '../../utils/i18n'
 import type { ShelfSong } from '../../simple/shelf'
 import SongShelf from './SongShelf'
@@ -21,6 +23,15 @@ export default function SimpleView() {
 
   useEffect(() => {
     void readShelf()
+    followSongPrep(n => {
+      const path = n.ready ?? n.failed!.path
+      void Promise.all([window.electronAPI.songTags(path).catch(() => null), readShelf()]).then(([tags]) => {
+        // on the shelf the song says it by itself too: the ring round its picture
+        const song = n.ready ? buildShelf(useSimple.getState().files ?? []).find(s => s.audio?.path === path) : undefined
+        if (song) useSimple.setState(s => ({ fresh: [...s.fresh, song.key] }))
+        if (useSimple.getState().at === 'songs') say(prepWords(n, tags?.title ?? cleanTitle(path.split(/[\\/]/).pop()!)))
+      })
+    })
     const back = () => { if (useSimple.getState().at === 'songs' && !useSimple.getState().adding) void readShelf() }
     window.addEventListener('focus', back)
     return () => window.removeEventListener('focus', back)
